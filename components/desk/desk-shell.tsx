@@ -2,6 +2,7 @@
 
 import { Suspense, type ReactNode } from "react"
 
+import { DemoBanner } from "@/components/desk/demo-banner"
 import { ShortcutsDialog } from "@/components/desk/shortcuts"
 import { Sidebar } from "@/components/desk/sidebar"
 import { TopBar } from "@/components/desk/top-bar"
@@ -9,15 +10,18 @@ import { TopBar } from "@/components/desk/top-bar"
 /** Sidebar + top bar around every dashboard page. */
 export function DeskShell({ children }: { children: ReactNode }) {
   return (
-    <div className="isolate flex h-dvh overflow-hidden bg-desk-canvas font-sans text-desk-ink antialiased">
-      <Suspense fallback={<div className="hidden w-[220px] shrink-0 bg-desk-rail lg:block" />}>
-        <Sidebar className="hidden lg:block" />
-      </Suspense>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Suspense fallback={<div className="h-[80px] shrink-0 border-b border-desk-line bg-desk-surface" />}>
-          <TopBar />
+    <div className="isolate flex h-dvh flex-col overflow-hidden bg-desk-canvas font-sans text-desk-ink antialiased">
+      <DemoBanner />
+      <div className="flex min-h-0 flex-1">
+        <Suspense fallback={<div className="hidden w-[220px] shrink-0 bg-desk-rail lg:block" />}>
+          <Sidebar className="hidden lg:block" />
         </Suspense>
-        {children}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Suspense fallback={<div className="h-[80px] shrink-0 border-b border-desk-line bg-desk-surface" />}>
+            <TopBar />
+          </Suspense>
+          {children}
+        </div>
       </div>
       <ShortcutsDialog />
     </div>
