@@ -1,4 +1,5 @@
 'use client'
+import { RelayDeskMark } from '@/components/relaydesk-logo'
 import { AnimatedThemeToggler } from '@/components/ui/animated-theme-toggler'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -8,8 +9,7 @@ import React from 'react'
 
 const menuItems = [
     { name: 'Features', href: '#features' },
-    { name: 'Team', href: '#team' },
-    { name: 'Testimonials', href: '#testimonials' },
+    { name: 'Channels', href: '#channels' },
     { name: 'Pricing', href: '#pricing' },
     { name: 'FAQ', href: '#faq' },
 ]
@@ -36,22 +36,11 @@ export const Navbar = () => {
                             href="/"
                             aria-label="home"
                             className="flex items-center space-x-2">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary dark:bg-primary/30">
-                                <svg
-                                    className="h-6 w-6 text-white"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.5"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                >
-                                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                                </svg>
-
+                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#12171E]">
+                                <RelayDeskMark className="size-7" />
                             </div>
                             <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                                ChatDeck
+                                RelayDesk
                             </span>
                         </Link>
 
@@ -96,7 +85,13 @@ export const Navbar = () => {
                             <AnimatedThemeToggler />
                             <Button
                                 size="sm"
-                                className={'lg:inline-flex rounded-full h-8 px-3 text-sm'} render={<Link href='#' />} nativeButton={false}>
+                                variant="ghost"
+                                className={'lg:inline-flex rounded-full h-8 px-3 text-sm'} render={<Link href='/login' />} nativeButton={false}>
+                                <span>Sign in</span>
+                            </Button>
+                            <Button
+                                size="sm"
+                                className={'lg:inline-flex rounded-full h-8 px-3 text-sm'} render={<Link href='/signup' />} nativeButton={false}>
                                 <span>Get Started</span>
                             </Button>
                         </div>
