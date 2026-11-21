@@ -15,6 +15,13 @@
       "when": 1795208690904,
       "tag": "0001_help_search",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795242613818,
+      "tag": "0002_macros_folders_identifier",
+      "breakpoints": true
     }
   ]
 }
