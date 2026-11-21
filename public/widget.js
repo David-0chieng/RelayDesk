@@ -8,6 +8,7 @@
  * HMAC-SHA256(id) with the inbox's identity key, worked out on your server.
  * API: RelayDesk.open(), .close(), .toggle(), .identify({ id, name, email, hash }),
  *      .on("open" | "close" | "unread", fn), .shutdown() (on sign-out), .boot(settings) (after shutdown)
+ * Docs: /docs/chat/javascript-api on your RelayDesk domain.
  */
 ;(function () {
   "use strict"
@@ -26,7 +27,7 @@
   var storageKey = "relaydesk:" + token
   var memory = {}
   var listeners = {}
-  var state = { open: false, ready: false, unread: 0, identity: cleanIdentity(settings.user), preview: null }
+  var state = { open: false, openWhenReady: false, ready: false, unread: 0, identity: cleanIdentity(settings.user), preview: null }
   var els = {}
   var savedOverflow = null
 
@@ -135,9 +136,24 @@
     var mount = document.createElement("div")
     mount.id = "relaydesk-chat"
     var shadow = mount.attachShadow ? mount.attachShadow({ mode: "open" }) : mount
-    var style = document.createElement("style")
-    style.textContent = CSS
-    shadow.appendChild(style)
+    // A constructed stylesheet works under a Content-Security-Policy without 'unsafe-inline';
+    // older browsers get a <style> carrying the script tag's nonce, if it has one.
+    var sheet = null
+    try {
+      if (shadow !== mount && "adoptedStyleSheets" in shadow) {
+        sheet = new CSSStyleSheet()
+        sheet.replaceSync(CSS)
+        shadow.adoptedStyleSheets = [sheet]
+      }
+    } catch {
+      sheet = null
+    }
+    if (!sheet) {
+      var style = document.createElement("style")
+      if (script.nonce) style.nonce = script.nonce
+      style.textContent = CSS
+      shadow.appendChild(style)
+    }
 
     var root = document.createElement("div")
     root.className = "root" + (config.position === "left" ? " left" : "") + (settings.hideLauncher ? " no-launcher" : "")
@@ -206,7 +222,11 @@
   }
 
   function open() {
-    if (!els.root) return
+    if (!els.root) {
+      // Called before the chat finished loading, e.g. from your own button: open once it's ready.
+      state.openWhenReady = true
+      return
+    }
     ensureFrame()
     if (state.open) return
     state.open = true
@@ -226,6 +246,7 @@
   }
 
   function close() {
+    state.openWhenReady = false
     if (!els.root || !state.open) return
     state.open = false
     els.root.classList.remove("open")
@@ -241,7 +262,7 @@
   }
 
   function toggle() {
-    if (state.open) close()
+    if (state.open || state.openWhenReady) close()
     else open()
   }
 
@@ -264,7 +285,7 @@
     var avatar
     if (preview.avatarUrl) {
       avatar = document.createElement("img")
-      avatar.src = preview.avatarUrl
+      avatar.src = new URL(preview.avatarUrl, origin).href
       avatar.alt = ""
     } else {
       avatar = document.createElement("span")
@@ -337,6 +358,10 @@
         build(config)
         // Returning visitors with a conversation load the chat right away to get new replies.
         if (read().active) ensureFrame()
+        if (state.openWhenReady) {
+          state.openWhenReady = false
+          open()
+        }
         window.dispatchEvent(new CustomEvent("relaydesk:ready"))
       })
       .catch(function (error) {
@@ -371,6 +396,7 @@
       els = {}
       state.ready = false
       state.open = false
+      state.openWhenReady = false
       state.identity = null
       state.unread = 0
     },
