@@ -1,5 +1,7 @@
 import { db, schema } from "@/lib/server/db"
 import { safeEqual } from "@/lib/server/crypto"
+import { demoEnabled } from "@/lib/server/demo/accounts"
+import { removeDemoWorkspaces } from "@/lib/server/demo/seed"
 import { maybeRunTick, pruneOldData } from "@/lib/server/services/tick"
 
 export const dynamic = "force-dynamic"
@@ -15,6 +17,7 @@ export async function GET(request: Request) {
   if (!secret || !safeEqual(header, `Bearer ${secret}`)) return new Response("Unauthorized", { status: 401 })
 
   const started = Date.now()
+  if (!demoEnabled()) await removeDemoWorkspaces()
   const workspaces = await db.select({ id: schema.workspaces.id }).from(schema.workspaces)
   let ran = 0
   for (const workspace of workspaces) {

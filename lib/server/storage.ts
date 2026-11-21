@@ -90,6 +90,14 @@ export async function readFileBuffer(file: StoredFile): Promise<Buffer | null> {
   return Buffer.from(await new Response(data).arrayBuffer())
 }
 
+/** Removes stored objects whose rows are already gone (e.g. a deleted workspace's uploads). Best effort. */
+export async function deleteBlobs(keys: string[]) {
+  if (!keys.length || !blobConfigured()) return
+  for (let start = 0; start < keys.length; start += 100) {
+    await del(keys.slice(start, start + 100)).catch((error) => console.error("[storage] blob delete failed:", error))
+  }
+}
+
 export async function deleteFiles(ids: string[]) {
   if (!ids.length) return
   const rows = await db.select().from(schema.files).where(inArray(schema.files.id, ids))
