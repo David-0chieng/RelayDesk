@@ -29,6 +29,13 @@
       "when": 1795252324441,
       "tag": "0003_api_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795265231715,
+      "tag": "0004_demo_workspace",
+      "breakpoints": true
     }
   ]
 }

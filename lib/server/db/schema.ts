@@ -56,6 +56,8 @@ export const workspaces = pgTable("workspaces", {
   /** Last conversation number handed out; conversations show as #1, #2, … per workspace. */
   conversationSeq: integer().notNull().default(0),
   settings: jsonb().$type<Partial<WorkspaceSettings>>().notNull().default({}),
+  /** The public demo workspace (lib/server/demo): rebuilt every day, never sends email or channel messages. */
+  demo: boolean().notNull().default(false),
   /** Lease for the background tick, so only one server instance runs it at a time. */
   tickLeaseUntil: time(),
   lastTickAt: time(),
