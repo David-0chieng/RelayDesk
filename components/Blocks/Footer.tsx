@@ -44,6 +44,16 @@ export const Footer = () => {
                                     FAQ
                                 </Link>
                             </li>
+                            <li>
+                                <Link href="/docs" className={linkClass}>
+                                    Developer docs
+                                </Link>
+                            </li>
+                            <li>
+                                <Link href="/docs/api" className={linkClass}>
+                                    API reference
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 

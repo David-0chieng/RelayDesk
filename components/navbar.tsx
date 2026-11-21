@@ -12,6 +12,7 @@ const menuItems = [
     { name: 'Channels', href: '#channels' },
     { name: 'Pricing', href: '#pricing' },
     { name: 'FAQ', href: '#faq' },
+    { name: 'Docs', href: '/docs' },
 ]
 
 export const Navbar = () => {

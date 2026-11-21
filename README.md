@@ -69,7 +69,7 @@ Paste the snippet before `</body>` on every page:
 <script src="https://YOUR-RELAYDESK-DOMAIN/widget.js" data-relaydesk="WIDGET_KEY" defer></script>
 ```
 
-Optional: set `window.RelayDeskSettings = { user: { name, email } }` before the tag to fill in the pre-chat form, and call `window.RelayDesk.open()` from your own buttons. Restrict which sites may load the chat with the inbox's "Allowed websites" setting.
+Optional: set `window.RelayDeskSettings = { user: { name, email } }` before the tag to fill in the pre-chat form, and call `window.RelayDesk.open()` from your own buttons (calls made before the chat has loaded open it once it's ready). Restrict which sites may load the chat with the inbox's "Allowed websites" setting. The loader works under a strict Content Security Policy: it styles itself with a constructed stylesheet, so `'unsafe-inline'` isn't needed. Step-by-step guides for WordPress, Shopify, Webflow, Wix, Squarespace, Google Tag Manager, Next.js and single-page apps are in the docs at `/docs/chat/install`.
 
 **Signed-in customers (identity verification).** Turn on **Verify signed-in visitors** in the inbox's settings and copy its identity key to your server. For each signed-in user, your server computes `HMAC-SHA256(user id)` with that key (hex), and the page passes it along:
 
@@ -123,9 +123,16 @@ Admins can import a CSV file from **Customers → Import** (up to 10,000 rows or
 
 ## API and webhooks
 
-Create an API key in **Settings → API & webhooks** and send it as `Authorization: Bearer rdk_…` to `https://YOUR-DOMAIN/api/v1`. The page lists every endpoint; in short: read the workspace, list, read, start and update conversations (status, assignee, team, priority, labels), read and post messages or private notes, and list, create, update and delete customers (including their `identifier`, your own ID for them, which must be unique).
+Developer docs are built in at **`/docs`** (source in [`app/docs`](app/docs)): a quickstart, install guides for the website chat, the JavaScript API, identity verification, the REST API reference and webhook guides. Every example uses this deployment's `APP_URL`, and an index for AI assistants is at `/llms.txt`.
 
-Webhooks are POSTed as JSON with `X-RelayDesk-Event`, `X-RelayDesk-Timestamp` and `X-RelayDesk-Signature` (`sha256=` + HMAC-SHA256 of `timestamp.body` with the webhook's signing secret). Failed deliveries are retried for about a day.
+Create an API key in **Settings → API & webhooks** and send it as `Authorization: Bearer rdk_…` to `https://YOUR-DOMAIN/api/v1`. In short: read the workspace, list, read, start and update conversations (status, assignee, team, priority, labels), read and post messages or private notes, and list, find, create, update and delete customers (including their `identifier`, your own ID for them, which must be unique).
+
+- **Keys** have per-resource permissions (conversations and customers: none, read or write), an optional expiry, and can be rolled with a grace period or revoked. Only a SHA-256 hash is stored. Keys are `rdk_` + 30 random characters + a CRC-32 checksum, so secret scanners can recognise them.
+- **Every response** has a `Request-Id` header; requests made with your keys are listed in the dashboard's request log for 14 days. Errors are `{ "error", "code", "fields", "requestId" }`.
+- **Rate limit**: 300 requests a minute per key, with `X-RateLimit-Limit`, `-Remaining` and `-Reset` headers, and `Retry-After` on a 429.
+- **Idempotency**: POSTs accept an `Idempotency-Key` header; the first response is replayed for 24 hours.
+
+Webhooks are POSTed as JSON with `X-RelayDesk-Event`, `X-RelayDesk-Delivery`, `X-RelayDesk-Timestamp` and `X-RelayDesk-Signature` (`sha256=` + HMAC-SHA256 of `timestamp.body` with the webhook's signing secret). Failed deliveries are retried 7 more times over about two days (after 1 minute, then 5 and 30 minutes, 2, 6, 12 and 24 hours). Each webhook's **Deliveries** list shows its 30 most recent deliveries (kept for 30 days) and can resend any of them. Signing secrets can be rolled with a 24-hour overlap: `X-RelayDesk-Signature` always carries exactly one signature made with the current secret, and during the overlap `X-RelayDesk-Signature-Previous` carries one made with the old secret.
 
 ## Help center
 
@@ -146,6 +153,7 @@ Write articles in **Help center** (admins only) and turn it on. It's published a
 | `app/api/app` | Dashboard API (session cookie) |
 | `app/api/v1` | Public REST API (API keys) |
 | `app/api/webhooks` | Incoming Meta and email webhooks |
+| `app/docs`, `components/docs`, `lib/docs` | Developer docs at `/docs` (pages, components, code samples) |
 | `lib/server` | Database schema, services, channel adapters, auth, realtime |
 | `public/widget.js` | The website chat loader |
 
@@ -156,6 +164,7 @@ The hero images in [`public/screenshots/`](public/screenshots) are 2× captures 
 - Plan limits and prices in [`PricingSection.tsx`](components/Blocks/PricingSection.tsx) are placeholders, and nothing enforces them yet.
 - There are no Privacy or Terms pages yet. Meta requires a privacy policy URL for app review; add the pages and link them from the footer.
 - Send a test from every channel you connect, and from **Settings → API & webhooks → Send test** for each webhook.
+- The docs' [changelog](app/docs/changelog/page.tsx) promises that a replaced API version keeps working for at least 12 months. Change it if that's not your policy.
 
 ## Credits
 

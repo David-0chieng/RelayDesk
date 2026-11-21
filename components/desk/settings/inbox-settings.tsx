@@ -269,6 +269,13 @@ export function InboxDetail({ inbox, agents, teams, justCreated }: InboxDetailPr
               </a>
               <span className="text-desk-ink-3">You can also share that link anywhere: in emails, your bio, or a QR code.</span>
             </div>
+            <p className="text-[13px] text-desk-ink-3">
+              Step-by-step guides for WordPress, Shopify, Webflow, Wix, Squarespace, Google Tag Manager and Next.js are in the{" "}
+              <a href="/docs/chat/install" target="_blank" rel="noopener noreferrer" className="font-medium text-[#1264d6] hover:underline dark:text-blue-400">
+                install guide
+              </a>
+              .
+            </p>
             <details className="text-[13px] text-desk-ink-2">
               <summary className="cursor-pointer font-medium text-desk-ink">Developers: control the chat from your own code</summary>
               <pre className="mt-2 overflow-x-auto rounded-lg bg-desk-subtle p-3 font-mono text-[12px] leading-relaxed">{`// Fill in the visitor's details (for signed-in customers, see Identity verification below)
@@ -287,6 +294,9 @@ RelayDesk.on("unread", (count) => console.log(count))
 
 // Hide the default button: set this before the script tag
 window.RelayDeskSettings = { hideLauncher: true }`}</pre>
+              <a href="/docs/chat/javascript-api" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-medium text-[#1264d6] hover:underline dark:text-blue-400">
+                JavaScript API reference <IconExternalLink className="size-3.5" />
+              </a>
             </details>
           </div>
         </SettingsCard>
@@ -459,7 +469,10 @@ function IdentityVerificationCard({ inbox }: { inbox: InboxDetailProps["inbox"] 
 </script>`}</pre>
               <p className="text-[12.5px] text-desk-ink-3">
                 In a single-page app, call <code className="font-mono text-[12px]">RelayDesk.identify({"{ id, name, email, hash }"})</code> after sign-in, and{" "}
-                <code className="font-mono text-[12px]">RelayDesk.shutdown()</code> when they sign out so the next person starts fresh.
+                <code className="font-mono text-[12px]">RelayDesk.shutdown()</code> when they sign out so the next person starts fresh.{" "}
+                <a href="/docs/chat/identity-verification" target="_blank" rel="noopener noreferrer" className="font-medium text-[#1264d6] hover:underline dark:text-blue-400">
+                  Full guide
+                </a>
               </p>
             </div>
             <Toggle
