@@ -1,0 +1,9 @@
+{
+  "name": "relaydesk-local-db",
+  "private": true,
+  "description": "Real Postgres for local development, without Docker. Installed on demand by `npm run db:local`, so it never ships to Vercel.",
+  "type": "module",
+  "dependencies": {
+    "embedded-postgres": "18.7.0-beta.19"
+  }
+}
