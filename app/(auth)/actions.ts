@@ -18,6 +18,8 @@ import {
 import { createSession, destroySession, getSession, switchWorkspace } from "@/lib/server/auth/session"
 import { fieldErrors } from "@/lib/server/api"
 import { verifyPassword } from "@/lib/server/crypto"
+import { demoEnabled, isDemoEmail, type DemoRole } from "@/lib/server/demo/accounts"
+import { ensureDemoWorkspace } from "@/lib/server/demo/seed"
 import { clientIp, rateLimit } from "@/lib/server/rate-limit"
 
 export interface AuthFormState {
@@ -47,6 +49,7 @@ async function limitByIp(action: string, limit: number, windowSeconds: number) {
 }
 
 const TOO_MANY = { error: "Too many attempts. Wait a few minutes and try again." }
+const DEMO_UNAVAILABLE = "The demo couldn't be opened just now. Try again in a moment."
 
 export async function signUp(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = z
@@ -58,6 +61,7 @@ export async function signUp(_previous: AuthFormState, formData: FormData): Prom
     })
     .safeParse(read(formData))
   if (!parsed.success) return { fields: fieldErrors(parsed.error) }
+  if (isDemoEmail(parsed.data.email)) return { fields: { email: "That address belongs to the demo. Use your own email to create a workspace." } }
   if (!(await limitByIp("signup", 10, 3600))) return TOO_MANY
 
   const result = await registerWithWorkspace(parsed.data)
@@ -74,6 +78,17 @@ export async function signIn(_previous: AuthFormState, formData: FormData): Prom
   if (!parsed.success) return { fields: fieldErrors(parsed.error) }
   if (!(await limitByIp("signin", 30, 900))) return TOO_MANY
 
+  const demo = isDemoEmail(parsed.data.email)
+  if (demo && !demoEnabled()) return { error: "That email and password don't match. Check them and try again." }
+  // Typing the demo details works too; the workspace may need building (or rebuilding) first.
+  if (demo) {
+    try {
+      await ensureDemoWorkspace()
+    } catch (error) {
+      console.error("[demo] couldn't prepare the demo workspace:", error)
+      return { error: DEMO_UNAVAILABLE }
+    }
+  }
   const result = await checkCredentials(parsed.data.email, parsed.data.password)
   if (!result.ok) {
     if (result.reason === "locked") {
@@ -86,6 +101,41 @@ export async function signIn(_previous: AuthFormState, formData: FormData): Prom
   }
   await createSession(result.userId, result.workspaceId)
   redirect(safeNext(values.next))
+}
+
+/** One-click sign-in to the shared demo workspace, as its admin or as an agent. */
+export async function signInAsDemo(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  if (!demoEnabled()) return { error: "The demo isn't available on this server." }
+  if (!(await limitByIp("demo", 30, 900))) return TOO_MANY
+  const role: DemoRole = formData.get("role") === "agent" ? "agent" : "admin"
+  try {
+    // Switching between the demo accounts shouldn't leave the old session behind.
+    if (await getSession()) await destroySession()
+    await startDemoSession(role)
+  } catch (error) {
+    console.error("[demo] sign-in failed:", error)
+    return { error: DEMO_UNAVAILABLE }
+  }
+  redirect("/inbox")
+}
+
+async function startDemoSession(role: DemoRole) {
+  for (let attempt = 0; ; attempt++) {
+    const demo = await ensureDemoWorkspace()
+    try {
+      await createSession(demo.userIds[role], demo.workspaceId)
+      return
+    } catch (error) {
+      // Another visitor's sign-in rebuilt the demo in between; go again with the new one.
+      if (attempt > 0) throw error
+    }
+  }
+}
+
+/** From the demo banner: leave the demo and start a workspace of your own. */
+export async function leaveDemo() {
+  await destroySession()
+  redirect("/signup")
 }
 
 export async function signOut() {
