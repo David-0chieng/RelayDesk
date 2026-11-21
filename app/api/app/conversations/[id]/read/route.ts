@@ -11,7 +11,8 @@ export const POST = route<{ id: string }>(async (request, { params }) => {
   const { conversation, inbox } = await findVisibleConversation(session, visible, id)
   const hadUnread = conversation.unreadCount > 0
   await markConversationRead(session.workspace.id, conversation.id)
-  if (hadUnread && inbox.channel === "whatsapp") {
+  // The demo's WhatsApp number isn't real, so there's nobody to send blue ticks to.
+  if (hadUnread && inbox.channel === "whatsapp" && !session.workspace.demo) {
     defer(async () => (await import("@/lib/server/channels/whatsapp")).markWhatsAppRead(inbox, conversation.id))
   }
   return json({ ok: true })

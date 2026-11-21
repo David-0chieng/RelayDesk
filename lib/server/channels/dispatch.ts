@@ -43,8 +43,16 @@ async function adapterFor(channel: InboxRow["channel"]) {
 /** Sends one pending outgoing message through its channel and records the result. */
 export async function deliverMessage(messageId: string) {
   const [row] = await db
-    .select({ message: schema.messages, conversation: schema.conversations, inbox: schema.inboxes, contact: schema.contacts, identity: schema.contactIdentities })
+    .select({
+      message: schema.messages,
+      conversation: schema.conversations,
+      inbox: schema.inboxes,
+      contact: schema.contacts,
+      identity: schema.contactIdentities,
+      demo: schema.workspaces.demo,
+    })
     .from(schema.messages)
+    .innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.messages.workspaceId))
     .innerJoin(schema.conversations, eq(schema.conversations.id, schema.messages.conversationId))
     .innerJoin(schema.inboxes, eq(schema.inboxes.id, schema.conversations.inboxId))
     .innerJoin(schema.contacts, eq(schema.contacts.id, schema.conversations.contactId))
@@ -54,7 +62,8 @@ export async function deliverMessage(messageId: string) {
   if (!row || row.message.status !== "pending" || row.message.type !== "outgoing") return
 
   const send = await adapterFor(row.inbox.channel)
-  if (!send) {
+  // The demo's channels aren't connected to anything real: replies count as sent without leaving the server.
+  if (!send || row.demo) {
     await updateMessageStatus(row.message.workspaceId, messageId, { status: "sent" })
     return
   }

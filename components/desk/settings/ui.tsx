@@ -17,6 +17,20 @@ export const textareaClass =
   "w-full min-w-0 rounded-lg border border-desk-line bg-desk-surface px-3 py-2 text-[14px] leading-relaxed text-desk-ink outline-none transition-[border-color,box-shadow] placeholder:text-desk-ink-4 focus:border-brand-400 focus:ring-3 focus:ring-brand-400/20 aria-invalid:border-red-400"
 export const primaryButton = "bg-brand-400 text-brand-950 hover:bg-brand-300 disabled:opacity-60"
 
+/** Explains why something is switched off in the shared demo workspace. */
+export function DemoNote({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p
+      className={cn(
+        "rounded-[10px] border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-[13px] leading-relaxed text-brand-900 dark:border-brand-400/20 dark:bg-brand-400/10 dark:text-brand-200",
+        className
+      )}
+    >
+      {children}
+    </p>
+  )
+}
+
 export function SettingsCard({
   title,
   description,

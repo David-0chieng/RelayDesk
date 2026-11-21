@@ -6,6 +6,7 @@ import type { NotificationDTO } from "@/lib/shared/dto"
 import type { NotificationPrefs, NotificationType } from "@/lib/shared/types"
 
 import { db, schema, type Tx } from "../db"
+import { isDemoEmail } from "../demo/accounts"
 import { appUrl } from "../env"
 import { sendSystemEmail, simpleEmailHtml, systemMailConfigured } from "../mail"
 import { publish } from "../realtime/publish"
@@ -67,7 +68,8 @@ export async function notify(tx: Tx, input: NotifyInput) {
     }))
   )
 
-  const emailTo = recipients.filter((member) => member.notificationPrefs.email)
+  // Demo teammates' addresses can't receive mail.
+  const emailTo = recipients.filter((member) => member.notificationPrefs.email && !isDemoEmail(member.email))
   if (emailTo.length && systemMailConfigured()) {
     const link = `${appUrl()}/inbox?c=${input.conversation.number}`
     defer(async () => {

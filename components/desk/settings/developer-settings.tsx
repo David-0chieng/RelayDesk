@@ -17,10 +17,11 @@ import {
 } from "@tabler/icons-react"
 
 import { api } from "@/lib/client/api"
+import { useDesk } from "@/lib/client/desk-data"
 import { useToast } from "@/lib/client/toast"
 import { formatDuration, formatRelative } from "@/lib/client/format"
 import { useNow } from "@/components/desk/parts"
-import { ConfirmButton, CopyField, EmptyState, Field, inputClass, primaryButton, SettingsCard, Toggle, useAction } from "@/components/desk/settings/ui"
+import { ConfirmButton, CopyField, DemoNote, EmptyState, Field, inputClass, primaryButton, SettingsCard, Toggle, useAction } from "@/components/desk/settings/ui"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
@@ -624,6 +625,7 @@ function WebhookDeliveries({ webhookId, now }: { webhookId: string; now: number 
 
 export function DeveloperSettings({ keys, webhooks, baseUrl }: { keys: ApiKeyRow[]; webhooks: WebhookRow[]; baseUrl: string }) {
   const action = useAction()
+  const demo = useDesk().workspace.demo
   const now = useNow()
   const client = useQueryClient()
   const [editing, setEditing] = useState<{ id: string | null; name: string; permissions: ApiKeyPermissions; expiresInDays: string } | null>(null)
@@ -782,30 +784,36 @@ curl -X POST ${baseUrl}/api/v1/conversations/42/messages \\
         title="Webhooks"
         description="We POST a signed JSON event to your URL when things happen. Failed deliveries are retried with backoff for about two days."
         actions={
-          <Button
-            type="button"
-            onClick={() =>
-              setHook({
-                id: "",
-                url: "",
-                description: "",
-                events: ["conversation_created", "message_created"],
-                enabled: true,
-                lastStatus: null,
-                lastError: null,
-                lastDeliveredAt: null,
-                previousSecretExpiresAt: null,
-              })
-            }
-            className={cn("h-9 rounded-[10px] px-3.5", primaryButton)}
-          >
-            <IconPlus className="size-4" />
-            New webhook
-          </Button>
+          demo ? null : (
+            <Button
+              type="button"
+              onClick={() =>
+                setHook({
+                  id: "",
+                  url: "",
+                  description: "",
+                  events: ["conversation_created", "message_created"],
+                  enabled: true,
+                  lastStatus: null,
+                  lastError: null,
+                  lastDeliveredAt: null,
+                  previousSecretExpiresAt: null,
+                })
+              }
+              className={cn("h-9 rounded-[10px] px-3.5", primaryButton)}
+            >
+              <IconPlus className="size-4" />
+              New webhook
+            </Button>
+          )
         }
       >
         {webhooks.length === 0 ? (
-          <EmptyState title="No webhooks" body="Use one to update your CRM, post to Slack, or start a workflow when a conversation arrives or closes." />
+          demo ? (
+            <DemoNote>Webhooks are turned off in the demo because they send data to other servers. Create your own workspace to try them.</DemoNote>
+          ) : (
+            <EmptyState title="No webhooks" body="Use one to update your CRM, post to Slack, or start a workflow when a conversation arrives or closes." />
+          )
         ) : (
           <ul className="-m-5 divide-y divide-desk-line" aria-label="Webhooks">
             {webhooks.map((webhook) => (

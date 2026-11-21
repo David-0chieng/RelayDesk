@@ -31,10 +31,10 @@ export async function maybeRunTick(workspaceId: string) {
         or(isNull(schema.workspaces.tickLeaseUntil), lt(schema.workspaces.tickLeaseUntil, sql`now()`))
       )
     )
-    .returning({ id: schema.workspaces.id })
+    .returning({ id: schema.workspaces.id, demo: schema.workspaces.demo })
   if (!won) return false
   try {
-    await runTick(workspaceId)
+    await runTick(workspaceId, won.demo)
   } catch (error) {
     console.error(`[tick] workspace ${workspaceId}:`, error instanceof Error ? error.stack : error)
   } finally {
@@ -43,13 +43,14 @@ export async function maybeRunTick(workspaceId: string) {
   return true
 }
 
-async function runTick(workspaceId: string) {
+async function runTick(workspaceId: string, demo: boolean) {
   await wakeSnoozed(workspaceId)
   await flagSlaBreaches(workspaceId)
   await autoResolve(workspaceId)
-  await syncEmailInboxes(workspaceId)
+  // The demo has no real mailbox, and its visitors' chats must never turn into email.
+  if (!demo) await syncEmailInboxes(workspaceId)
   await retryDueWebhooks(workspaceId)
-  await emailUnseenReplies(workspaceId)
+  if (!demo) await emailUnseenReplies(workspaceId)
   await pruneApiData(workspaceId)
 }
 

@@ -332,11 +332,19 @@ export async function deleteInbox(workspaceId: string, inboxId: string) {
   await notifyChanged(workspaceId)
 }
 
-/** The inbox behind a public webhook URL, if it's one of the given channels. */
+/**
+ * The inbox behind a public webhook URL, if it's one of the given channels. The demo's inboxes
+ * aren't connected to Meta or a mail service, so nothing can be delivered into them this way.
+ */
 export async function inboxByPublicToken(token: string, channels: Channel[]) {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null
-  const [inbox] = await db.select().from(schema.inboxes).where(eq(schema.inboxes.publicToken, token)).limit(1)
-  return inbox && channels.includes(inbox.channel) ? inbox : null
+  const [row] = await db
+    .select({ inbox: schema.inboxes, demo: schema.workspaces.demo })
+    .from(schema.inboxes)
+    .innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.inboxes.workspaceId))
+    .where(eq(schema.inboxes.publicToken, token))
+    .limit(1)
+  return row && !row.demo && channels.includes(row.inbox.channel) ? row.inbox : null
 }
 
 /** Remembers the last problem talking to a channel, so admins see it in Settings → Inboxes. */
