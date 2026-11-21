@@ -2,50 +2,71 @@
 
 import { cn } from "@/lib/utils";
 import {
+    AtSign,
+    BarChart3,
     BookOpen,
-    Clock,
-    MessageCircle,
-    Puzzle,
-    Users,
-    Zap,
+    Inbox,
+    MessageSquareText,
+    UserCheck,
+    UserRound,
+    Webhook,
+    Workflow,
 } from "lucide-react";
 import { motion } from "motion/react";
 
 export function FeaturesSection() {
     const features = [
         {
-            title: "Trained On Your Own Content",
+            title: "One list for every channel",
             description:
-                "ChatDeck absorbs knowledge from your website, help docs, product guides, blog posts, PDFs, and FAQs — ensuring context-rich, accurate responses your customers can trust.",
+                "WhatsApp, Instagram, Facebook, email and website chat land in the same queue. Sort by newest or by who has waited longest, and filter by channel when you need to.",
+            icon: <Inbox />,
+        },
+        {
+            title: "Clear ownership",
+            description:
+                "Assign a conversation and it moves to that person's Mine folder. Unassigned shows what nobody has picked up yet, so customers don't fall through the gaps.",
+            icon: <UserCheck />,
+        },
+        {
+            title: "Notes and @mentions",
+            description:
+                "Ask a colleague for help right inside the conversation. Notes stay internal, and a mention drops the chat into their Mentions folder.",
+            icon: <AtSign />,
+        },
+        {
+            title: "Saved replies",
+            description: "Keep answers to the questions you get every day, like delivery times or M-Pesa reversals, one click away in the reply box.",
+            icon: <MessageSquareText />,
+        },
+        {
+            title: "The customer, next to the chat",
+            description: "Contact details, past tickets and satisfaction scores sit beside every conversation, so nobody has to ask the customer twice.",
+            icon: <UserRound />,
+        },
+        {
+            title: "Reports people actually read",
+            description:
+                "First response time, time to resolve, satisfaction and your busiest hours, for the whole team or one person. Download the conversations behind the numbers as a CSV.",
+            icon: <BarChart3 />,
+        },
+        {
+            title: "Rules that sort the queue",
+            description:
+                "Send refund requests to Billing, tag VIP customers, raise the priority when someone mentions a broken order. Response targets warn you before a reply is late.",
+            icon: <Workflow />,
+        },
+        {
+            title: "A help center that answers first",
+            description:
+                "Publish answers to the questions you get every week. Customers search them any time of day, and if they're still stuck, the chat is one click away.",
             icon: <BookOpen />,
         },
         {
-            title: "24/7 Real-Time Support",
+            title: "Plugs into your own systems",
             description:
-                "Never miss a single customer again. From midnight queries to weekend pre-sales questions, ChatDeck handles it instantly, anytime, anywhere.",
-            icon: <Clock />,
-        },
-        {
-            title: "Human-Like Interactions",
-            description:
-                "Designed to talk like a real support agent — friendly, natural, and no robotic AI vibes. Keeps conversations helpful and on-brand.",
-            icon: <MessageCircle />,
-        },
-        {
-            title: "No Code Setup",
-            description: "Connect → Train → Publish. Literally minutes, not weeks — no developers, no complicated workflow.",
-            icon: <Zap />,
-        },
-        {
-            title: "Integrates With Your Favorite Tools",
-            description: "Connect with CRM, WhatsApp, Messenger, Slack, Gmail, Intercom, HubSpot, Notion, and more — automate workflows end-to-end.",
-            icon: <Puzzle />,
-        },
-        {
-            title: "Smart Escalation",
-            description:
-                "Complex queries? No problem. ChatDeck hands off conversations to human agents with full chat history included.",
-            icon: <Users />,
+                "Signed webhooks for new conversations, messages and ratings, and an API to add customers, post replies or close conversations from your shop or CRM.",
+            icon: <Webhook />,
         },
     ];
     return (
@@ -58,11 +79,11 @@ export function FeaturesSection() {
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             >
                 <h2 className="text-4xl md:text-5xl font-bold mb-4 text-neutral-800 dark:text-neutral-100">
-                    Why Choose ChatDeck?
+                    Fewer tabs, fewer missed messages
                 </h2>
                 <p className="text-lg md:text-xl text-neutral-600 dark:text-neutral-400 max-w-3xl mx-auto">
-                    Experience the future of customer support with AI that actually understands your business.
-                    Built for scale, designed for humans.
+                    Everything about a customer conversation stays in one place, from the first message to the follow-up
+                    a week later.
                 </p>
             </motion.div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 relative z-10">
@@ -89,8 +110,8 @@ const Feature = ({
         <motion.div
             className={cn(
                 "flex flex-col lg:border-r  py-10 relative group/feature dark:border-neutral-800",
-                (index === 0 || index === 3) && "lg:border-l dark:border-neutral-800",
-                index < 3 && "lg:border-b dark:border-neutral-800"
+                index % 3 === 0 && "lg:border-l dark:border-neutral-800",
+                index < 6 && "lg:border-b dark:border-neutral-800"
             )}
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -101,10 +122,10 @@ const Feature = ({
                 ease: [0.22, 1, 0.36, 1],
             }}
         >
-            {index < 3 && (
+            {index < 6 && (
                 <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-linear-to-t from-neutral-100 dark:from-neutral-800 to-transparent pointer-events-none" />
             )}
-            {index >= 3 && (
+            {index >= 6 && (
                 <div className="opacity-0 group-hover/feature:opacity-100 transition duration-200 absolute inset-0 h-full w-full bg-linear-to-b from-neutral-100 dark:from-neutral-800 to-transparent pointer-events-none" />
             )}
             <div className="mb-4 relative z-10 px-10 text-neutral-600 dark:text-neutral-400 group-hover/feature:text-primary group-hover/feature:scale-101 transition duration-200">
