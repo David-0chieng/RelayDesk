@@ -9,7 +9,9 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
-    public fields?: Record<string, string>
+    public fields?: Record<string, string>,
+    /** Machine-readable reason for the public API, e.g. "invalid_json". */
+    public code?: string
   ) {
     super(message)
   }
@@ -27,15 +29,23 @@ export function json(data: unknown, init?: ResponseInit) {
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const fields: Record<string, string> = {}
   for (const issue of error.issues) {
+    // Unexpected fields at the top level are reported under their own names.
+    if (issue.code === "unrecognized_keys" && !issue.path.length) {
+      for (const name of issue.keys) fields[name] ??= "Unknown field. Check the spelling against the docs."
+      continue
+    }
     const key = String(issue.path[0] ?? "form")
     fields[key] ??= issue.message
   }
   return fields
 }
 
+/** Plainer wording than Zod's default for a missing field; messages set on a schema still win. */
+const parseErrors = { error: (issue: { code: string; input?: unknown }) => (issue.code === "invalid_type" && issue.input === undefined ? "This field is required." : undefined) }
+
 export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {
-  const result = schema.safeParse(value)
-  if (!result.success) throw badRequest("Some fields need attention.", fieldErrors(result.error))
+  const result = schema.safeParse(value, parseErrors)
+  if (!result.success) throw new HttpError(400, "Some fields need attention.", fieldErrors(result.error), "validation_failed")
   return result.data
 }
 
@@ -44,7 +54,7 @@ export async function readJson<T extends z.ZodType>(request: Request, schema: T)
   try {
     body = await request.json()
   } catch {
-    throw badRequest("Expected a JSON body.")
+    throw new HttpError(400, "Expected a JSON body.", undefined, "invalid_json")
   }
   return parse(schema, body)
 }

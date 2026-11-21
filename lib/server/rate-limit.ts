@@ -6,7 +6,7 @@ import { db } from "./db"
 
 /**
  * Fixed-window rate limit kept in Postgres, so it holds across every server instance.
- * Returns whether this attempt is allowed and when the window resets.
+ * Returns whether this attempt is allowed, how many attempts the window has seen and when it resets.
  */
 export async function rateLimit(key: string, limit: number, windowSeconds: number) {
   const result = await db.execute<{ count: number; reset_at: Date }>(sql`
@@ -18,7 +18,7 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
     returning count, reset_at
   `)
   const row = result.rows[0]
-  return { allowed: row.count <= limit, resetAt: new Date(row.reset_at) }
+  return { allowed: row.count <= limit, count: Number(row.count), resetAt: new Date(row.reset_at) }
 }
 
 export function clientIp(headers: Headers): string {

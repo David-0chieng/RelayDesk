@@ -15,7 +15,7 @@ const listParams = z.object({
 export const GET = apiRoute(async (request, api) => {
   const params = parse(listParams, Object.fromEntries(new URL(request.url).searchParams))
   return json(await listContacts(api.viewer, api.visible, params))
-})
+}, { resource: "contacts" })
 
 export const POST = apiRoute(async (request, api) => {
   const input = await readJson(
@@ -30,4 +30,4 @@ export const POST = apiRoute(async (request, api) => {
     })
   )
   return json(await createContact(api.viewer.workspace.id, { ...input, email: input.email || null }), { status: 201 })
-})
+}, { resource: "contacts" })

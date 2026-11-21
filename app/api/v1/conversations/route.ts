@@ -36,7 +36,7 @@ export const GET = apiRoute(async (request, api) => {
       pageSize: params.pageSize,
     })
   )
-})
+}, { resource: "conversations" })
 
 const template = z.object({
   name: z.string().min(1).max(512),
@@ -108,4 +108,4 @@ export const POST = apiRoute(async (request, api) => {
     attributes: actor.kind === "system" ? { apiKey: api.key.name } : undefined,
   })
   return json(await getConversation(api.viewer, api.visible, started.id), { status: 201 })
-})
+}, { resource: "conversations" })

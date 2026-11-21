@@ -4,7 +4,7 @@ import { readJson } from "@/lib/server/api"
 import { apiRoute, json } from "@/lib/server/api-v1"
 import { contactDetail, deleteContact, updateContact } from "@/lib/server/services/contacts"
 
-export const GET = apiRoute<{ id: string }>(async (_request, api, { id }) => json(await contactDetail(api.viewer, api.visible, id)))
+export const GET = apiRoute<{ id: string }>(async (_request, api, { id }) => json(await contactDetail(api.viewer, api.visible, id)), { resource: "contacts" })
 
 const patchSchema = z
   .object({
@@ -22,10 +22,10 @@ const patchSchema = z
 export const PATCH = apiRoute<{ id: string }>(async (request, api, { id }) => {
   const patch = await readJson(request, patchSchema)
   return json(await updateContact(api.viewer, api.visible, id, { ...patch, email: patch.email === "" ? null : patch.email }))
-})
+}, { resource: "contacts" })
 
 /** Deletes the customer and their conversations, e.g. for a data deletion request. */
 export const DELETE = apiRoute<{ id: string }>(async (_request, api, { id }) => {
   await deleteContact(api.viewer.workspace.id, id)
   return json({ deleted: true })
-})
+}, { resource: "contacts" })

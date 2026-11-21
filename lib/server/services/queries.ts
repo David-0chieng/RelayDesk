@@ -1,12 +1,12 @@
 import "server-only"
 
-import { and, asc, desc, eq, gt, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm"
 
 import type { ConversationDTO, ConversationListItemDTO, FolderCounts, MessageDTO, Page } from "@/lib/shared/dto"
 import type { ConversationStatus, Priority } from "@/lib/shared/types"
 
 import type { SessionContext } from "../auth/session"
-import { forbidden, notFound } from "../api"
+import { badRequest, forbidden, notFound } from "../api"
 import { db, schema } from "../db"
 import { loadMembers } from "./context"
 import { labelIdsFor } from "./conversations"
@@ -189,10 +189,12 @@ export async function listMessages(
   const conditions: SQL[] = [eq(schema.messages.conversationId, row.conversation.id)]
   if (options.before) {
     const [pivot] = await db
-      .select({ createdAt: schema.messages.createdAt })
+      .select({ id: schema.messages.id, createdAt: schema.messages.createdAt })
       .from(schema.messages)
       .where(and(eq(schema.messages.id, options.before), eq(schema.messages.conversationId, row.conversation.id)))
-    if (pivot) conditions.push(lt(schema.messages.createdAt, pivot.createdAt))
+    if (!pivot) throw badRequest("`before` isn't a message in this conversation.", { before: "Unknown message." })
+    // Same order as the listing, so messages sharing a timestamp are neither repeated nor skipped.
+    conditions.push(sql`(${schema.messages.createdAt}, ${schema.messages.id}) < (${pivot.createdAt.toISOString()}::timestamptz, ${pivot.id}::uuid)`)
   }
   const rows = await db
     .select()

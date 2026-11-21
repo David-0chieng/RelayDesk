@@ -9,7 +9,7 @@ import { setConversationLabels, updateConversation } from "@/lib/server/services
 import { findVisibleConversation, getConversation } from "@/lib/server/services/queries"
 
 /** A conversation by id or by its number (#42 → 42). */
-export const GET = apiRoute<{ id: string }>(async (_request, api, { id }) => json(await getConversation(api.viewer, api.visible, id)))
+export const GET = apiRoute<{ id: string }>(async (_request, api, { id }) => json(await getConversation(api.viewer, api.visible, id)), { resource: "conversations" })
 
 const patchSchema = z
   .object({
@@ -42,4 +42,4 @@ export const PATCH = apiRoute<{ id: string }>(async (request, api, { id }) => {
   if (Object.keys(patch).length) await updateConversation({ workspaceId, conversationId: conversation.id, actor, patch })
   if (labelIds) await setConversationLabels({ workspaceId, conversationId: conversation.id, actor, labelIds: [...new Set(labelIds)] })
   return json(await getConversation(api.viewer, api.visible, conversation.id))
-})
+}, { resource: "conversations" })
