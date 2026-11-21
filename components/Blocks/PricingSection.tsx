@@ -1,62 +1,75 @@
 "use client"
 
+import { ContactDialog } from '@/components/contact-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { cn } from '@/lib/utils'
 import { Check } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 
 const plans = [
     {
         name: 'Free',
-        description: 'Perfect for testing ChatDeck on your personal website',
+        description: 'For trying RelayDesk with a small team.',
         monthlyPrice: 0,
         yearlyPrice: 0,
         features: [
-            '1 AI Chatbot',
-            '50 conversations/month',
-            'Train on 1 website',
-            'Basic analytics',
-            'Community support'
+            '2 team members',
+            'Website chat and email',
+            'Saved replies',
+            '30 days of conversation history'
         ],
         cta: 'Get Started',
+        href: '/signup',
         popular: false
     },
     {
         name: 'Pro',
-        description: 'For growing businesses that need more power',
+        description: 'For growing teams answering customers on several channels.',
         monthlyPrice: 29,
         yearlyPrice: 24,
         features: [
-            '3 AI Chatbots',
-            '1,000 conversations/month',
-            'Train on unlimited websites & docs',
-            'Remove ChatDeck branding',
-            'Integrations (Slack, Zapier)',
-            'Priority email support'
+            'Up to 10 team members',
+            'WhatsApp, Instagram and Facebook',
+            'Internal notes and @mentions',
+            'Analytics and CSV reports',
+            'Full conversation history',
+            'Email support'
         ],
         cta: 'Start Free Trial',
+        href: '/signup',
         popular: true,
-        includesPrevious: 'All Free features, plus'
+        includesPrevious: 'Everything in Free, plus'
     },
     {
         name: 'Business',
-        description: 'For large teams requiring scale and control',
+        description: 'For larger support teams that need more control.',
         monthlyPrice: 99,
         yearlyPrice: 79,
         features: [
-            '10 AI Chatbots',
-            '5,000 conversations/month',
-            'Priority 24/7 support',
-            'API Access',
-            'Smart Escalation to humans',
-            'Custom integrations'
+            'Unlimited team members',
+            'Admin and agent roles',
+            'Several brands in one workspace',
+            'API access',
+            'Priority support on WhatsApp',
+            'Help moving from your current tool'
         ],
         cta: 'Contact Sales',
         popular: false,
-        includesPrevious: 'All Pro features, plus'
+        includesPrevious: 'Everything in Pro, plus'
     }
 ]
+
+function ctaClassName(popular: boolean) {
+    return cn(
+        'w-full cursor-pointer my-2 rounded-full h-9 px-4',
+        popular
+            ? 'shadow-md border-[0.5px] border-white/25 shadow-black/20 bg-primary ring-1 ring-primary/15 text-primary-foreground hover:bg-primary/90'
+            : 'shadow-sm shadow-black/15 border border-transparent bg-background ring-1 ring-foreground/10 hover:bg-muted/50'
+    )
+}
 
 export function PricingSection() {
     const [isYearly, setIsYearly] = useState(false)
@@ -66,12 +79,12 @@ export function PricingSection() {
             <div className="container mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Section Header */}
                 <div className="mx-auto max-w-2xl text-center mb-12">
-                    <Badge variant="outline" className="mb-4">Pricing Plans</Badge>
+                    <Badge variant="outline" className="mb-4">Pricing</Badge>
                     <h2 className="text-3xl font-bold tracking-tight sm:text-4xl mb-4">
-                        Choose your plan
+                        Pick a plan that fits your team
                     </h2>
                     <p className="text-lg text-muted-foreground mb-8">
-                        Start with our free AI chatbot to automate support, or upgrade to Pro for unlimited training sources and advanced integrations.
+                        Start free with two teammates. Move up when you need more people or want WhatsApp, Instagram and Facebook in the inbox.
                     </p>
 
                     {/* Billing Toggle */}
@@ -97,7 +110,7 @@ export function PricingSection() {
                     </div>
 
                     <p className="text-sm text-muted-foreground">
-                        <span className="text-primary font-semibold">Save 20%</span> On Annual Billing
+                        <span className="text-primary font-semibold">Save up to 20%</span> with annual billing
                     </p>
                 </div>
 
@@ -137,15 +150,23 @@ export function PricingSection() {
 
                                     {/* CTA Button */}
                                     <div>
-                                        <Button
-                                            className={`w-full cursor-pointer my-2 rounded-full h-9 px-4 ${plan.popular
-                                                ? 'shadow-md border-[0.5px] border-white/25 shadow-black/20 bg-primary ring-1 ring-primary/15 text-primary-foreground hover:bg-primary/90'
-                                                : 'shadow-sm shadow-black/15 border border-transparent bg-background ring-1 ring-foreground/10 hover:bg-muted/50'
-                                                }`}
-                                            variant={plan.popular ? 'default' : 'secondary'}
-                                        >
-                                            {plan.cta}
-                                        </Button>
+                                        {plan.href ? (
+                                            <Button
+                                                className={ctaClassName(plan.popular)}
+                                                variant={plan.popular ? 'default' : 'secondary'}
+                                                render={<Link href={plan.href} />}
+                                                nativeButton={false}
+                                            >
+                                                {plan.cta}
+                                            </Button>
+                                        ) : (
+                                            <ContactDialog
+                                                topic="sales"
+                                                trigger={<Button className={ctaClassName(plan.popular)} variant="secondary" />}
+                                            >
+                                                {plan.cta}
+                                            </ContactDialog>
+                                        )}
                                     </div>
 
 
