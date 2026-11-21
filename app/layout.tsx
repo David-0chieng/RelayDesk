@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import { ThemeScript } from "@/components/theme-script";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({subsets:['latin'],variable:'--font-sans'});
@@ -15,15 +16,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Runs during HTML parsing so a saved dark theme is applied before first paint.
-const themeScript = `(function(){try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}})()`;
-
 export const metadata: Metadata = {
   title: {
-    default: "RelayDesk - AI Agent Platform",
+    default: "RelayDesk · Shared inbox for customer support",
     template: "%s · RelayDesk",
   },
-  description: "Build powerful AI agents with RelayDesk",
+  description:
+    "Answer WhatsApp, Instagram, Facebook, email and website chat from one shared inbox. Assign conversations, keep internal notes and see how quickly your team replies.",
 };
 
 export default function RootLayout({
@@ -32,9 +31,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("font-sans", inter.variable)} suppressHydrationWarning>
+    <html lang="en" className={cn("font-sans", inter.variable)} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ThemeScript />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
