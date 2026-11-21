@@ -456,6 +456,8 @@ export async function listWebhooks(workspaceId: string) {
     lastStatus: row.lastStatus,
     lastError: row.lastError,
     lastDeliveredAt: row.lastDeliveredAt?.toISOString() ?? null,
+    // While the secret is being rotated, deliveries carry a signature for the old one too.
+    previousSecretExpiresAt: row.previousSecretExpiresAt && row.previousSecretExpiresAt > new Date() ? row.previousSecretExpiresAt.toISOString() : null,
   }))
 }
 
@@ -485,38 +487,6 @@ export async function saveWebhook(workspaceId: string, id: string | null, input:
 
 export async function deleteWebhook(workspaceId: string, id: string) {
   await db.delete(schema.webhooks).where(and(eq(schema.webhooks.id, id), eq(schema.webhooks.workspaceId, workspaceId)))
-}
-
-export async function listApiKeys(workspaceId: string) {
-  const rows = await db
-    .select({ key: schema.apiKeys, creator: schema.users.name })
-    .from(schema.apiKeys)
-    .leftJoin(schema.users, eq(schema.users.id, schema.apiKeys.createdById))
-    .where(and(eq(schema.apiKeys.workspaceId, workspaceId), isNull(schema.apiKeys.revokedAt)))
-    .orderBy(desc(schema.apiKeys.createdAt))
-  return rows.map(({ key, creator }) => ({
-    id: key.id,
-    name: key.name,
-    prefix: key.prefix,
-    createdBy: creator,
-    createdAt: key.createdAt.toISOString(),
-    lastUsedAt: key.lastUsedAt?.toISOString() ?? null,
-  }))
-}
-
-export async function createApiKey(workspaceId: string, userId: string, name: string) {
-  const label = name.trim().slice(0, 60)
-  if (!label) throw badRequest("Name the key after what uses it.", { name: "Required." })
-  const token = `rdk_${randomToken(30)}`
-  await db.insert(schema.apiKeys).values({ workspaceId, name: label, prefix: token.slice(0, 12), tokenHash: sha256(token), createdById: userId })
-  return { token }
-}
-
-export async function revokeApiKey(workspaceId: string, id: string) {
-  await db
-    .update(schema.apiKeys)
-    .set({ revokedAt: new Date() })
-    .where(and(eq(schema.apiKeys.id, id), eq(schema.apiKeys.workspaceId, workspaceId)))
 }
 
 export function assertAdmin(role: Role) {

@@ -96,3 +96,22 @@ export const folderPatchSchema = z.object({
   name: folderSchema.shape.name.optional(),
   filters: z.record(z.string().max(20), z.string().max(200)).optional(),
 })
+
+const apiAccess = z.enum(["none", "read", "write"])
+export const apiKeyPermissionsSchema = z.object({ conversations: apiAccess, contacts: apiAccess })
+
+export const apiKeyCreateSchema = z.object({
+  name: z.string().trim().min(1, "Name the key.").max(60),
+  permissions: apiKeyPermissionsSchema.default({ conversations: "write", contacts: "write" }),
+  /** Null for a key that doesn't expire. */
+  expiresInDays: z.number().int().min(1).max(366).nullable().default(null),
+})
+
+export const apiKeyUpdateSchema = z.object({
+  name: z.string().trim().min(1, "Name the key.").max(60).optional(),
+  permissions: apiKeyPermissionsSchema.optional(),
+})
+
+/** How long the old secret keeps working after a roll: 0 ends it straight away. */
+export const apiKeyRollSchema = z.object({ keepOldForHours: z.union([z.literal(0), z.literal(1), z.literal(24), z.literal(72), z.literal(168)]).default(24) })
+export const webhookRollSchema = z.object({ keepOldForHours: z.union([z.literal(0), z.literal(24)]).default(24) })

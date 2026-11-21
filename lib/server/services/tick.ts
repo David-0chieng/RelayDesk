@@ -10,6 +10,7 @@ import { listItemEvent, postMessage, updateConversation, type Actor } from "./co
 import { notify } from "./notifications"
 import { replyWindow } from "./serialize"
 import { overdueConversations } from "./sla"
+import { pruneApiData } from "./developer"
 import { retryDueWebhooks } from "./webhooks"
 
 const LEASE_SECONDS = 55
@@ -49,6 +50,7 @@ async function runTick(workspaceId: string) {
   await syncEmailInboxes(workspaceId)
   await retryDueWebhooks(workspaceId)
   await emailUnseenReplies(workspaceId)
+  await pruneApiData(workspaceId)
 }
 
 async function wakeSnoozed(workspaceId: string) {
