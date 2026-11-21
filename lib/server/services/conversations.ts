@@ -499,6 +499,7 @@ export async function ingestIncoming(input: IncomingInput): Promise<IncomingResu
     }
 
     const wasStatus = conversation.status
+    const wasSnoozedUntil = conversation.snoozedUntil
     const reopen = !isNew && wasStatus !== "open" && !conversation.muted && !contact.blocked
     const waitingSince = conversation.waitingSince ?? at
     const nextDue = !conversation.waitingSince ? await nextResponseDue(tx, workspace, conversation, at) : conversation.nextResponseDueAt
@@ -525,6 +526,11 @@ export async function ingestIncoming(input: IncomingInput): Promise<IncomingResu
         { kind: "system", name: "RelayDesk" }
       )
       events.push(...(await messageEvents(tx, conversation, activity, members, "message.created")))
+      effects.webhooks.push({
+        workspaceId: input.workspaceId,
+        event: "conversation_updated",
+        payload: { conversationId: conversation.id, conversationNumber: conversation.number, changes: wasSnoozedUntil ? ["status", "snoozedUntil"] : ["status"] },
+      })
     }
 
     if ((isNew || reopen) && !contact.blocked) {
@@ -871,6 +877,9 @@ export async function startConversation(input: {
 
 /* ───────────────────────────── Conversation changes ───────────────────────────── */
 
+/** What a conversation_updated webhook may list in `changes`; dates worked out from these stay internal. */
+const WEBHOOK_CHANGE_KEYS = new Set(["status", "snoozedUntil", "priority", "assigneeId", "teamId", "muted", "slaPolicyId"])
+
 export interface ConversationPatch {
   status?: ConversationStatus
   snoozedUntil?: string | null
@@ -911,7 +920,7 @@ export async function updateConversation(input: {
         }
         changes.snoozedUntil = until
         activities.push(until ? `${name} snoozed this until ${formatInZone(until, workspace.timezone)}` : `${name} snoozed this until the customer replies`)
-      } else {
+      } else if (before.snoozedUntil) {
         changes.snoozedUntil = null
       }
       if (patch.status === "resolved") {
@@ -1036,7 +1045,7 @@ export async function updateConversation(input: {
     effects.webhooks.push({
       workspaceId: input.workspaceId,
       event: changes.status === "resolved" ? "conversation_resolved" : "conversation_updated",
-      payload: { conversationId: conversation.id, conversationNumber: conversation.number, changes: Object.keys(changes) },
+      payload: { conversationId: conversation.id, conversationNumber: conversation.number, changes: Object.keys(changes).filter((key) => WEBHOOK_CHANGE_KEYS.has(key)) },
     })
     if (changes.status !== "resolved") {
       effects.automations.push({

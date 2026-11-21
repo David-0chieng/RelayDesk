@@ -20,7 +20,8 @@ export const WEBHOOK_EVENTS = [
   "csat_submitted",
 ] as const
 
-const RETRY_MINUTES = [1, 5, 30, 120, 360]
+/** Waits between attempts: eight tries over about two days before a delivery is marked failed. */
+export const RETRY_MINUTES = [1, 5, 30, 120, 360, 720, 1440]
 
 function isPrivateAddress(address: string) {
   if (isIP(address) === 6) {
@@ -57,6 +58,18 @@ export async function assertPublicUrl(raw: string) {
 
 export function webhookSignature(secret: string, timestamp: string, body: string) {
   return `sha256=${hmacHex(secret, `${timestamp}.${body}`)}`
+}
+
+/**
+ * X-RelayDesk-Signature always holds exactly one signature, made with the current secret, so
+ * receivers that compare the whole header keep working. While a rolled secret is still accepted,
+ * its signature goes in a header of its own for receivers that haven't switched yet.
+ */
+export function webhookSignatureHeaders(secret: string, previousSecret: string | null, timestamp: string, body: string): Record<string, string> {
+  return {
+    "X-RelayDesk-Signature": webhookSignature(secret, timestamp, body),
+    ...(previousSecret ? { "X-RelayDesk-Signature-Previous": webhookSignature(previousSecret, timestamp, body) } : {}),
+  }
 }
 
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number]
@@ -105,14 +118,19 @@ export async function sendTestDelivery(workspaceId: string, webhookId: string) {
   return { delivered: result.status === "delivered", status: result.responseStatus, error: result.error }
 }
 
-export async function attemptDelivery(deliveryId: string) {
+/**
+ * One attempt at a delivery. Failures are retried on the RETRY_MINUTES schedule; `force` sends a
+ * delivery that already finished (a manual resend), which gets that one attempt only.
+ */
+export async function attemptDelivery(deliveryId: string, options: { force?: boolean } = {}) {
   const [row] = await db
     .select({ delivery: schema.webhookDeliveries, hook: schema.webhooks })
     .from(schema.webhookDeliveries)
     .innerJoin(schema.webhooks, eq(schema.webhooks.id, schema.webhookDeliveries.webhookId))
     .where(eq(schema.webhookDeliveries.id, deliveryId))
     .limit(1)
-  if (!row || row.delivery.status !== "pending") return
+  if (!row || (row.delivery.status !== "pending" && !options.force)) return
+  const retrying = row.delivery.status === "pending"
 
   const timestamp = String(Math.floor(Date.now() / 1000))
   const body = JSON.stringify({
@@ -123,6 +141,8 @@ export async function attemptDelivery(deliveryId: string) {
     data: row.delivery.payload,
   })
   const secret = decryptJson<string>(row.hook.secret, "")
+  const previousSecret =
+    row.hook.previousSecret && row.hook.previousSecretExpiresAt && row.hook.previousSecretExpiresAt > new Date() ? decryptJson<string>(row.hook.previousSecret, "") || null : null
   const attempts = row.delivery.attempts + 1
   let status: number | null = null
   let error: string | null = null
@@ -136,7 +156,7 @@ export async function attemptDelivery(deliveryId: string) {
         "X-RelayDesk-Event": row.delivery.event,
         "X-RelayDesk-Delivery": row.delivery.id,
         "X-RelayDesk-Timestamp": timestamp,
-        "X-RelayDesk-Signature": webhookSignature(secret, timestamp, body),
+        ...webhookSignatureHeaders(secret, previousSecret, timestamp, body),
       },
       body,
       redirect: "manual",
@@ -149,7 +169,7 @@ export async function attemptDelivery(deliveryId: string) {
   }
 
   const delivered = !error
-  const giveUp = !delivered && attempts > RETRY_MINUTES.length
+  const giveUp = !delivered && (!retrying || attempts > RETRY_MINUTES.length)
   await db
     .update(schema.webhookDeliveries)
     .set({
