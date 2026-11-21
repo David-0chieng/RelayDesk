@@ -1,0 +1,1 @@
+CREATE INDEX "kb_articles_search" ON "kb_articles" USING gin (to_tsvector('english', "title" || ' ' || "body"));
