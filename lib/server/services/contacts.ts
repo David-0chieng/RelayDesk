@@ -151,6 +151,15 @@ export interface ContactPatch {
   blocked?: boolean
 }
 
+/** Custom fields as stored: trimmed string values, up to 30 of them. */
+function cleanCustomAttributes(attributes: Record<string, string>) {
+  const entries = Object.entries(attributes)
+    .map(([key, value]) => [key.trim().slice(0, 40), String(value).trim().slice(0, 500)] as const)
+    .filter(([key]) => key)
+  if (entries.length > 30) throw badRequest("A customer can have up to 30 custom fields.")
+  return Object.fromEntries(entries)
+}
+
 export async function updateContact(viewer: Viewer, visible: string[], contactId: string, patch: ContactPatch) {
   const contact = await findContact(viewer.workspace.id, contactId)
   await assertCanSee(viewer, visible, contact.id)
@@ -164,13 +173,7 @@ export async function updateContact(viewer: Viewer, visible: string[], contactId
   }
   if (patch.company !== undefined) changes.company = patch.company.trim().slice(0, 120)
   if (patch.location !== undefined) changes.location = patch.location.trim().slice(0, 120)
-  if (patch.customAttributes !== undefined) {
-    const entries = Object.entries(patch.customAttributes)
-      .map(([key, value]) => [key.trim().slice(0, 40), String(value).trim().slice(0, 500)] as const)
-      .filter(([key]) => key)
-    if (entries.length > 30) throw badRequest("A customer can have up to 30 custom fields.")
-    changes.customAttributes = Object.fromEntries(entries)
-  }
+  if (patch.customAttributes !== undefined) changes.customAttributes = cleanCustomAttributes(patch.customAttributes)
   if (patch.blocked !== undefined) changes.blocked = patch.blocked
   if (!Object.keys(changes).length) return contactDTO(contact)
 
@@ -191,8 +194,17 @@ async function assertIdentifierFree(workspaceId: string, identifier: string) {
 
 export async function createContact(
   workspaceId: string,
-  input: { name: string; email?: string | null; phone?: string | null; identifier?: string | null; company?: string; location?: string }
+  input: {
+    name: string
+    email?: string | null
+    phone?: string | null
+    identifier?: string | null
+    company?: string
+    location?: string
+    customAttributes?: Record<string, string>
+  }
 ) {
+  const customAttributes = input.customAttributes ? cleanCustomAttributes(input.customAttributes) : undefined
   const identifier = input.identifier?.trim().slice(0, 120) || null
   if (identifier) await assertIdentifierFree(workspaceId, identifier)
   const email = input.email?.trim().toLowerCase() || null
@@ -214,6 +226,7 @@ export async function createContact(
       identifier,
       company: input.company?.trim().slice(0, 120) ?? "",
       location: input.location?.trim().slice(0, 120) ?? "",
+      ...(customAttributes ? { customAttributes } : {}),
     })
     .returning()
   emitWebhook(workspaceId, "contact_created", contactHookPayload(contact))
@@ -550,7 +563,17 @@ export type ContactSort = "recent" | "name" | "newest"
 export async function listContacts(
   viewer: Viewer,
   visible: string[],
-  options: { q?: string | null; sort: ContactSort; page: number; pageSize: number; blocked?: boolean; waiting?: boolean }
+  options: {
+    q?: string | null
+    sort: ContactSort
+    page: number
+    pageSize: number
+    blocked?: boolean
+    waiting?: boolean
+    /** Exact matches, for looking a customer up by your own ID or their email. */
+    identifier?: string | null
+    email?: string | null
+  }
 ): Promise<Page<ContactListItemDTO>> {
   const conditions: SQL[] = [eq(schema.contacts.workspaceId, viewer.workspace.id)]
   if (viewer.role !== "admin") {
@@ -567,6 +590,8 @@ export async function listContacts(
       sql`exists (select 1 from conversations cv where cv.contact_id = "contacts"."id" and cv.status = 'open' and cv.waiting_since is not null)`
     )
   }
+  if (options.identifier) conditions.push(eq(schema.contacts.identifier, options.identifier))
+  if (options.email) conditions.push(sql`lower(${schema.contacts.email}) = ${options.email.toLowerCase()}`)
   const q = options.q?.trim().slice(0, 200)
   if (q) {
     const like = `%${q.replace(/[%_\\]/g, (character) => `\\${character}`)}%`
