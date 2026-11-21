@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 
 import type { DaySchedule, WorkspaceSettings } from "@/lib/shared/types"
 import { api } from "@/lib/client/api"
+import { useDesk } from "@/lib/client/desk-data"
 import { Field, inputClass, SaveButton, SettingsCard, textareaClass, Toggle, useAction } from "@/components/desk/settings/ui"
 import { cn } from "@/lib/utils"
 
@@ -33,6 +34,7 @@ export function WorkspaceGeneral({ name, timezone, settings, slaPolicies }: Work
   })
   const zones = useMemo(() => timezones(), [])
   const { run, pending, fields } = useAction()
+  const demo = useDesk().workspace.demo
 
   return (
     <form
@@ -52,8 +54,8 @@ export function WorkspaceGeneral({ name, timezone, settings, slaPolicies }: Work
     >
       <SettingsCard title="Workspace" description="Shown to your team and in emails to customers.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Workspace name" error={fields.name}>
-            <input className={inputClass} value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} required maxLength={60} />
+          <Field label="Workspace name" error={fields.name} hint={demo ? "The demo workspace keeps its name." : undefined}>
+            <input className={inputClass} value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} required maxLength={60} disabled={demo} />
           </Field>
           <Field label="Time zone" hint="Business hours, reports and dates use this." error={fields.timezone}>
             <select className={inputClass} value={values.timezone} onChange={(event) => setValues({ ...values, timezone: event.target.value })}>

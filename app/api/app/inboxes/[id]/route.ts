@@ -3,6 +3,7 @@ import { z } from "zod"
 import { json, notFound, readJson, route } from "@/lib/server/api"
 import { agentContext } from "@/lib/server/app-context"
 import { deleteInbox, getInbox, inboxAdminView, updateInbox } from "@/lib/server/services/inboxes"
+import { DEMO_LIMITS, blockInDemo } from "@/lib/server/demo/guard"
 
 export const GET = route<{ id: string }>(async (request, { params }) => {
   const { session } = await agentContext(request, { admin: true })
@@ -24,12 +25,18 @@ export const PATCH = route<{ id: string }>(async (request, { params }) => {
       form: z.record(z.string(), z.unknown()).optional(),
     })
   )
-  await updateInbox(session.workspace.id, (await params).id, input)
+  const id = (await params).id
+  if (input.form && session.workspace.demo) {
+    const inbox = await getInbox(session.workspace.id, id)
+    if (inbox && inbox.channel !== "widget") blockInDemo(session.workspace, DEMO_LIMITS.channels)
+  }
+  await updateInbox(session.workspace.id, id, input)
   return json({ ok: true })
 })
 
 export const DELETE = route<{ id: string }>(async (request, { params }) => {
   const { session } = await agentContext(request, { admin: true })
+  blockInDemo(session.workspace, DEMO_LIMITS.deleteInbox)
   await deleteInbox(session.workspace.id, (await params).id)
   return json({ ok: true })
 })

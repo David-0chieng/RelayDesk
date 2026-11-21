@@ -5,6 +5,7 @@ import { AVAILABILITY, DEFAULT_NOTIFICATION_PREFS } from "@/lib/shared/types"
 import { badRequest, json, readJson, route } from "@/lib/server/api"
 import { agentContext } from "@/lib/server/app-context"
 import { db, schema } from "@/lib/server/db"
+import { DEMO_LIMITS, blockInDemo } from "@/lib/server/demo/guard"
 import { publishNow } from "@/lib/server/realtime/publish"
 import { loadMembers } from "@/lib/server/services/context"
 import { agentDTO } from "@/lib/server/services/serialize"
@@ -35,6 +36,12 @@ export const PATCH = route(async (request) => {
   const { session, me } = await agentContext(request)
   const patch = await readJson(request, patchSchema)
   const workspaceId = session.workspace.id
+  const identityChanged =
+    (patch.name !== undefined && patch.name !== me.name) ||
+    (patch.jobTitle !== undefined && patch.jobTitle !== me.jobTitle) ||
+    (patch.phone !== undefined && patch.phone !== me.phone) ||
+    (patch.avatarFileId !== undefined && patch.avatarFileId !== me.avatarFileId)
+  if (identityChanged) blockInDemo(session.workspace, DEMO_LIMITS.profile)
 
   if (patch.avatarFileId) {
     const [file] = await db

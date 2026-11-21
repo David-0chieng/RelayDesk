@@ -7,10 +7,11 @@ import { IconArrowLeft, IconExternalLink } from "@tabler/icons-react"
 
 import type { Channel } from "@/lib/shared/types"
 import { api } from "@/lib/client/api"
+import { useDesk } from "@/lib/client/desk-data"
 import { CHANNEL_NAMES } from "@/lib/client/format"
 import { AgentAvatar, ChannelIcon } from "@/components/desk/parts"
 import { ChannelFields, channelDefaults, type ChannelFormValue } from "@/components/desk/settings/channel-fields"
-import { ConfirmButton, CopyField, Field, inputClass, SaveButton, SettingsCard, Toggle, useAction } from "@/components/desk/settings/ui"
+import { ConfirmButton, CopyField, DemoNote, Field, inputClass, SaveButton, SettingsCard, Toggle, useAction } from "@/components/desk/settings/ui"
 import { cn } from "@/lib/utils"
 
 const CHANNEL_INTROS: Record<Channel, string> = {
@@ -80,21 +81,28 @@ export function NewInbox() {
   const [name, setName] = useState("")
   const [form, setForm] = useState<ChannelFormValue>({})
   const { run, pending, fields } = useAction()
+  const demo = useDesk().workspace.demo
 
   if (!channel) {
     return (
       <SettingsCard title="Add an inbox" description="Pick where customers will reach you.">
+        {demo ? (
+          <DemoNote className="mb-4">
+            The demo can add website chat inboxes. Connecting email, WhatsApp, Messenger or Instagram needs real accounts, so create your own workspace for those.
+          </DemoNote>
+        ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           {(["widget", "email", "whatsapp", "messenger", "instagram"] as Channel[]).map((option) => (
             <button
               key={option}
               type="button"
+              disabled={demo && option !== "widget"}
               onClick={() => {
                 setChannel(option)
                 setForm(channelDefaults(option))
                 setName(option === "widget" ? "Website chat" : option === "email" ? "Support email" : CHANNEL_NAMES[option])
               }}
-              className="flex items-start gap-3 rounded-xl border border-desk-line p-4 text-left transition-colors hover:border-brand-400 hover:bg-brand-50/60 dark:hover:bg-brand-400/5"
+              className="flex items-start gap-3 rounded-xl border border-desk-line p-4 text-left transition-colors hover:border-brand-400 hover:bg-brand-50/60 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-brand-400/5"
             >
               <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-desk-subtle">
                 <ChannelIcon channel={option} colored className="size-5" />
@@ -240,6 +248,8 @@ export function InboxDetail({ inbox, agents, teams, justCreated }: InboxDetailPr
   const general = useAction()
   const channelSave = useAction()
   const removal = useAction()
+  const demo = useDesk().workspace.demo
+  const locked = demo && inbox.channel !== "widget"
   const [values, setValues] = useState({ name: inbox.name, enabled: inbox.enabled, autoAssign: inbox.autoAssign, teamId: inbox.teamId, memberIds: inbox.memberIds })
   const [form, setForm] = useState<ChannelFormValue>(() => ({ ...channelDefaults(inbox.channel), ...inbox.config }))
 
@@ -374,24 +384,27 @@ window.RelayDeskSettings = { hideLauncher: true }`}</pre>
       >
         <SettingsCard title={inbox.channel === "widget" ? "Appearance and behaviour" : "Connection"} description={inbox.channel === "widget" ? "Changes show on your website within a minute." : "We check the details with the provider when you save."}>
           <div className="space-y-5">
+            {locked ? <DemoNote>This demo inbox isn&apos;t connected to a real account, so its connection details can&apos;t be changed.</DemoNote> : null}
             <ChannelFields channel={inbox.channel} value={form} onChange={setForm} errors={channelSave.fields} hasSecrets={inbox.hasSecrets} />
-            <SaveButton pending={channelSave.pending} />
+            <SaveButton pending={channelSave.pending} disabled={locked} />
           </div>
         </SettingsCard>
       </form>
 
-      <SettingsCard title="Delete this inbox" description="Removes the inbox and every conversation in it. This can't be undone.">
-        <ConfirmButton
-          variant="button"
-          label="Delete inbox"
-          title={`Delete ${inbox.name}?`}
-          description="All of its conversations and messages are deleted too. Customers' profiles stay."
-          onConfirm={async () => {
-            const done = await removal.run(() => api.delete(`/api/app/inboxes/${inbox.id}`), { success: "Inbox deleted", refresh: false })
-            if (done) router.push("/settings/inboxes")
-          }}
-        />
-      </SettingsCard>
+      {demo ? null : (
+        <SettingsCard title="Delete this inbox" description="Removes the inbox and every conversation in it. This can't be undone.">
+          <ConfirmButton
+            variant="button"
+            label="Delete inbox"
+            title={`Delete ${inbox.name}?`}
+            description="All of its conversations and messages are deleted too. Customers' profiles stay."
+            onConfirm={async () => {
+              const done = await removal.run(() => api.delete(`/api/app/inboxes/${inbox.id}`), { success: "Inbox deleted", refresh: false })
+              if (done) router.push("/settings/inboxes")
+            }}
+          />
+        </SettingsCard>
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { IconLoader2, IconPencil, IconPin, IconPlus, IconTrash } from "@tabler/i
 
 import type { Role } from "@/lib/shared/types"
 import { api } from "@/lib/client/api"
+import { useDesk } from "@/lib/client/desk-data"
 import { formatRelative } from "@/lib/client/format"
 import { AgentAvatar, LabelChip, PresenceDot, useNow } from "@/components/desk/parts"
 import { ConfirmButton, CopyField, EmptyState, Field, inputClass, primaryButton, SettingsCard, textareaClass, Toggle, useAction } from "@/components/desk/settings/ui"
@@ -88,6 +89,7 @@ export interface MemberRow {
 export function TeamMembers({ meId, members, invites, systemMail }: { meId: string; members: MemberRow[]; invites: { id: string; email: string; role: Role; expiresAt: string }[]; systemMail: boolean }) {
   const now = useNow()
   const action = useAction()
+  const demo = useDesk().workspace.demo
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invite, setInvite] = useState({ email: "", role: "agent" as Role })
   const [link, setLink] = useState<{ title: string; url: string; note: string } | null>(null)
@@ -96,11 +98,19 @@ export function TeamMembers({ meId, members, invites, systemMail }: { meId: stri
     <>
       <SettingsCard
         title="Team members"
-        description="Everyone who can sign in and answer conversations. Admins can change settings; agents can't."
-        actions={addButton("Invite people", () => {
-          setInvite({ email: "", role: "agent" })
-          setInviteOpen(true)
-        })}
+        description={
+          demo
+            ? "Everyone who can sign in and answer conversations. The demo's team is fixed, so invites, roles and removals are turned off."
+            : "Everyone who can sign in and answer conversations. Admins can change settings; agents can't."
+        }
+        actions={
+          demo
+            ? null
+            : addButton("Invite people", () => {
+                setInvite({ email: "", role: "agent" })
+                setInviteOpen(true)
+              })
+        }
         bodyClassName="p-0"
       >
         <ul className="divide-y divide-desk-line">
@@ -126,14 +136,14 @@ export function TeamMembers({ meId, members, invites, systemMail }: { meId: stri
                 <select
                   aria-label={`Role for ${member.name}`}
                   value={member.role}
-                  disabled={member.id === meId || action.pending}
+                  disabled={member.id === meId || action.pending || demo}
                   onChange={(event) => void action.run(() => api.patch(`/api/app/members/${member.id}`, { role: event.target.value }), { success: "Role updated" })}
                   className={cn(inputClass, "h-9 w-[110px]")}
                 >
                   <option value="agent">Agent</option>
                   <option value="admin">Admin</option>
                 </select>
-                {member.id !== meId ? (
+                {member.id !== meId && !demo ? (
                   <>
                     <button
                       type="button"

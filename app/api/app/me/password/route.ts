@@ -3,10 +3,12 @@ import { z } from "zod"
 import { badRequest, json, readJson, route } from "@/lib/server/api"
 import { agentContext } from "@/lib/server/app-context"
 import { changePassword } from "@/lib/server/auth/accounts"
+import { DEMO_LIMITS, blockInDemo } from "@/lib/server/demo/guard"
 import { rateLimit } from "@/lib/server/rate-limit"
 
 export const POST = route(async (request) => {
-  const { me } = await agentContext(request)
+  const { session, me } = await agentContext(request)
+  blockInDemo(session.workspace, DEMO_LIMITS.password)
   const input = await readJson(
     request,
     z.object({

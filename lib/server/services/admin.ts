@@ -9,6 +9,7 @@ import { badRequest, forbidden, notFound } from "../api"
 import { workspaceSettings } from "../auth/session"
 import { encryptJson, randomToken, sha256 } from "../crypto"
 import { db, schema } from "../db"
+import { isDemoEmail } from "../demo/accounts"
 import { appUrl } from "../env"
 import { sendSystemEmail, simpleEmailHtml, systemMailConfigured } from "../mail"
 import { publishNow } from "../realtime/publish"
@@ -162,6 +163,7 @@ const INVITE_DAYS = 7
 
 export async function createInvite(workspace: { id: string; name: string }, inviter: { id: string; name: string }, input: { email: string; role: Role }) {
   const email = input.email.trim().toLowerCase()
+  if (isDemoEmail(email)) throw badRequest("That address belongs to the public demo. Invite a real email address.", { email: "Use a real address." })
   const [existing] = await db
     .select({ id: schema.users.id })
     .from(schema.users)

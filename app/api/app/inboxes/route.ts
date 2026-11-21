@@ -4,6 +4,7 @@ import { CHANNELS } from "@/lib/shared/types"
 import { json, readJson, route } from "@/lib/server/api"
 import { agentContext } from "@/lib/server/app-context"
 import { createChannelInbox } from "@/lib/server/services/inboxes"
+import { DEMO_LIMITS, blockInDemo } from "@/lib/server/demo/guard"
 
 /** Connects a new channel. Credentials are checked with the provider before anything is saved. */
 export const POST = route(async (request) => {
@@ -17,6 +18,7 @@ export const POST = route(async (request) => {
       memberIds: z.array(z.uuid()).max(500).optional(),
     })
   )
+  if (input.channel !== "widget") blockInDemo(session.workspace, DEMO_LIMITS.channels)
   const inbox = await createChannelInbox(session.workspace.id, input)
   return json({ id: inbox.id }, { status: 201 })
 })

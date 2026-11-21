@@ -9,7 +9,7 @@ import { api, errorMessage } from "@/lib/client/api"
 import { keys, useDesk } from "@/lib/client/desk-data"
 import { useToast } from "@/lib/client/toast"
 import { AgentAvatar } from "@/components/desk/parts"
-import { Field, inputClass, SaveButton, SettingsCard, useAction } from "@/components/desk/settings/ui"
+import { DemoNote, Field, inputClass, SaveButton, SettingsCard, useAction } from "@/components/desk/settings/ui"
 import { Button } from "@/components/ui/button"
 
 export function ProfileSettings() {
@@ -17,6 +17,7 @@ export function ProfileSettings() {
   const client = useQueryClient()
   const toast = useToast()
   const me = desk.me
+  const demo = desk.workspace.demo
   const [values, setValues] = useState({ name: me.name, jobTitle: me.jobTitle, phone: me.phone })
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -51,6 +52,7 @@ export function ProfileSettings() {
   return (
     <>
       <SettingsCard title="Profile" description="This is how teammates and customers see you in conversations.">
+        {demo ? <DemoNote className="mb-5">This is a shared demo account, so its name, photo and password stay as they are.</DemoNote> : null}
         <div className="flex flex-wrap items-center gap-4">
           <AgentAvatar agent={me} size={72} className="text-[26px]" />
           <input
@@ -64,11 +66,11 @@ export function ProfileSettings() {
               event.target.value = ""
             }}
           />
-          <Button type="button" variant="outline" className="h-10 rounded-[10px]" disabled={uploading} onClick={() => fileRef.current?.click()}>
+          <Button type="button" variant="outline" className="h-10 rounded-[10px]" disabled={uploading || demo} onClick={() => fileRef.current?.click()}>
             {uploading ? <IconLoader2 className="size-4 animate-spin" /> : null}
             {me.avatarUrl ? "Change photo" : "Upload a photo"}
           </Button>
-          {me.avatarUrl ? (
+          {me.avatarUrl && !demo ? (
             <button
               type="button"
               className="text-[13.5px] font-medium text-desk-ink-2 hover:text-desk-ink"
@@ -93,24 +95,25 @@ export function ProfileSettings() {
           }}
         >
           <Field label="Full name" error={save.fields.name}>
-            <input className={inputClass} value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} required maxLength={80} autoComplete="name" />
+            <input className={inputClass} value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} required maxLength={80} autoComplete="name" disabled={demo} />
           </Field>
           <Field label="Job title" optional>
-            <input className={inputClass} value={values.jobTitle} onChange={(event) => setValues({ ...values, jobTitle: event.target.value })} maxLength={80} placeholder="Support lead" />
+            <input className={inputClass} value={values.jobTitle} onChange={(event) => setValues({ ...values, jobTitle: event.target.value })} maxLength={80} placeholder="Support lead" disabled={demo} />
           </Field>
           <Field label="Email" hint="You sign in with this address.">
             <input className={inputClass} value={me.email} disabled readOnly />
           </Field>
           <Field label="Phone" optional>
-            <input className={inputClass} value={values.phone} onChange={(event) => setValues({ ...values, phone: event.target.value })} maxLength={30} placeholder="+254 7XX XXX XXX" autoComplete="tel" />
+            <input className={inputClass} value={values.phone} onChange={(event) => setValues({ ...values, phone: event.target.value })} maxLength={30} placeholder="+254 7XX XXX XXX" autoComplete="tel" disabled={demo} />
           </Field>
           <div className="sm:col-span-2">
-            <SaveButton pending={save.pending} disabled={values.name === me.name && values.jobTitle === me.jobTitle && values.phone === me.phone} />
+            <SaveButton pending={save.pending} disabled={demo || (values.name === me.name && values.jobTitle === me.jobTitle && values.phone === me.phone)} />
           </div>
         </form>
       </SettingsCard>
 
       <SettingsCard title="Password" description="Use at least 8 characters. Changing it keeps you signed in here.">
+        {demo ? <DemoNote className="mb-5">The demo password can&apos;t be changed, so it keeps working for everyone.</DemoNote> : null}
         <form
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={async (event) => {
@@ -127,6 +130,7 @@ export function ProfileSettings() {
               onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })}
               autoComplete="current-password"
               required
+              disabled={demo}
             />
           </Field>
           <Field label="New password" error={password.fields.newPassword}>
@@ -138,10 +142,13 @@ export function ProfileSettings() {
               autoComplete="new-password"
               minLength={8}
               required
+              disabled={demo}
             />
           </Field>
           <div className="sm:col-span-2">
-            <SaveButton pending={password.pending}>Change password</SaveButton>
+            <SaveButton pending={password.pending} disabled={demo}>
+              Change password
+            </SaveButton>
           </div>
         </form>
       </SettingsCard>

@@ -3,6 +3,7 @@ import { z } from "zod"
 import { json, readJson, route } from "@/lib/server/api"
 import { agentContext } from "@/lib/server/app-context"
 import { updateWorkspace } from "@/lib/server/services/admin"
+import { DEMO_LIMITS, blockInDemo } from "@/lib/server/demo/guard"
 
 const time = z.string().regex(/^\d{2}:\d{2}$/, "Use a time like 09:00.")
 const settings = z
@@ -32,6 +33,7 @@ export const PATCH = route(async (request) => {
     request,
     z.object({ name: z.string().trim().min(2, "Give your workspace a name.").max(60).optional(), timezone: z.string().max(60).optional(), settings: settings.optional() })
   )
+  if (input.name !== undefined && input.name !== session.workspace.name) blockInDemo(session.workspace, DEMO_LIMITS.rename)
   await updateWorkspace(session.workspace.id, input)
   return json({ ok: true })
 })
