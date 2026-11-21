@@ -116,3 +116,12 @@ export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
   position: "right",
   identity: { enabled: false, required: false },
 }
+
+/* ───────────── Public API keys ───────────── */
+
+/** What an API key can reach. Workspace details (GET /v1) are readable by every key. */
+export const API_RESOURCES = ["conversations", "contacts"] as const
+export type ApiResource = (typeof API_RESOURCES)[number]
+export type ApiAccess = "none" | "read" | "write"
+export type ApiKeyPermissions = Record<ApiResource, ApiAccess>
+export const FULL_API_ACCESS: ApiKeyPermissions = { conversations: "write", contacts: "write" }

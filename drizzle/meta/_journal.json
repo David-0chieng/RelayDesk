@@ -22,6 +22,13 @@
       "when": 1795242613818,
       "tag": "0002_macros_folders_identifier",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795252324441,
+      "tag": "0003_api_platform",
+      "breakpoints": true
     }
   ]
 }

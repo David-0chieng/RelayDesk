@@ -19,11 +19,13 @@ import {
   AVAILABILITY,
   CHANNELS,
   CONVERSATION_STATUSES,
+  FULL_API_ACCESS,
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
   NOTIFICATION_TYPES,
   PRIORITIES,
   ROLES,
+  type ApiKeyPermissions,
   type NotificationPrefs,
   type WorkspaceSettings,
 } from "../../shared/types"
@@ -621,13 +623,62 @@ export const apiKeys = pgTable(
     name: text().notNull(),
     /** First characters of the key, shown so people can tell keys apart. */
     prefix: text().notNull(),
+    /** Last four characters, shown after the prefix (keys made before this column have none). */
+    lastFour: text(),
     tokenHash: text().notNull().unique(),
+    /** Per resource: "none", "read" or "write". Keys made before permissions existed have full access. */
+    permissions: jsonb().$type<ApiKeyPermissions>().notNull().default(FULL_API_ACCESS),
     createdById: uuid().references(() => users.id, { onDelete: "set null" }),
     lastUsedAt: time(),
+    lastUsedIp: text(),
+    /** The key stops working after this; also set on a rolled key to end its grace period. */
+    expiresAt: time(),
+    /** The key that replaced this one when it was rolled. */
+    replacedById: uuid().references((): AnyPgColumn => apiKeys.id, { onDelete: "set null" }),
     revokedAt: time(),
     createdAt: createdAt(),
   },
   (t) => [index("api_keys_workspace").on(t.workspaceId)]
+)
+
+/** Recent public API requests, so developers can see what their integration sent and got back. */
+export const apiRequestLogs = pgTable(
+  "api_request_logs",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    apiKeyId: uuid().references(() => apiKeys.id, { onDelete: "set null" }),
+    requestId: text().notNull(),
+    method: text().notNull(),
+    path: text().notNull(),
+    status: integer().notNull(),
+    durationMs: integer().notNull(),
+    ip: text(),
+    errorCode: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("api_request_logs_workspace_created").on(t.workspaceId, t.createdAt), index("api_request_logs_request").on(t.requestId)]
+)
+
+/** Saved results of POST requests sent with an Idempotency-Key, so a retried request isn't done twice. */
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    id: id(),
+    workspaceId: workspaceRef(),
+    apiKeyId: uuid()
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    key: text().notNull(),
+    /** Method, path and body of the first request; a different request with the same key is refused. */
+    requestHash: text().notNull(),
+    responseStatus: integer(),
+    responseBody: text(),
+    createdAt: createdAt(),
+    /** Null while the first request is still running. */
+    completedAt: time(),
+  },
+  (t) => [uniqueIndex("idempotency_keys_key").on(t.apiKeyId, t.key), index("idempotency_keys_created").on(t.createdAt)]
 )
 
 export const webhooks = pgTable(
@@ -639,6 +690,9 @@ export const webhooks = pgTable(
     description: text().notNull().default(""),
     /** Encrypted signing secret. */
     secret: text().notNull(),
+    /** After the secret is rolled, the old one also signs deliveries until this time. */
+    previousSecret: text(),
+    previousSecretExpiresAt: time(),
     events: jsonb().$type<string[]>().notNull().default([]),
     enabled: boolean().notNull().default(true),
     lastStatus: integer(),
