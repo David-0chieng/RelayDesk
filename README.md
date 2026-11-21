@@ -30,9 +30,29 @@ npm run dev
 
 The first run creates `.env.local` with fresh secrets, starts a local Postgres on port 54329 (no Docker needed; data lives in `.data/postgres`), applies the migrations and starts Next.js. Ctrl+C stops both.
 
-Open http://localhost:3000, click **Get Started** and create your workspace. It comes with a website chat inbox: open **Settings → Inboxes → Website chat** to copy the snippet, or use "Open the chat as a customer would" to try it straight away.
+Open http://localhost:3000, click **Get Started** and create your workspace. It comes with a website chat inbox: open **Settings → Inboxes → Website chat** to copy the snippet, or use "Open the chat as a customer would" to try it straight away. To look around first, pick one of the [demo accounts](#demo-accounts) on the sign-in page instead.
 
 To use another Postgres, set `DATABASE_URL` in `.env.local`; `npm run dev` then only migrates it and starts Next.js. `npm run db:local` and `npm run db:migrate` still work on their own, and `npm run dev:next` runs plain `next dev`.
+
+## Demo accounts
+
+The sign-in page lists two accounts in **Mlima Coffee**, a sample coffee roaster in Nairobi. One click signs you in, or type the details:
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Wanjiru Kamau, admin | `wanjiru@mlimacoffee.example` | `relaydesk-demo` |
+| Baraka Otieno, agent | `baraka@mlimacoffee.example` | `relaydesk-demo` |
+
+The demo workspace is built the first time someone signs in to it, and rebuilt from scratch at the first demo sign-in after it turns 24 hours old. It has five inboxes (website chat, email, WhatsApp, Instagram and Messenger), about 20 current conversations with notes, mentions, SLAs and snoozes, two months of resolved history with ratings so the reports and analytics have something to show, plus customers, saved replies, macros, automation rules, folders, and a help center at `/help/demo` with a working chat.
+
+Everyone shares it, so it's fenced in:
+
+- It never sends anything. Replies on email, WhatsApp, Instagram and Messenger are marked sent without leaving the server, no system email goes to demo addresses or the demo's chat visitors, and webhooks are turned off.
+- Nothing comes in from outside except the website chat: the demo's email and Meta webhook URLs don't accept deliveries, and its channel credentials are random values made fresh with each rebuild.
+- Visitors can't change the demo people's names, photos or passwords, invite or remove teammates, change roles, rename the workspace, connect real channel accounts, delete inboxes, or lock the accounts with wrong passwords. Adding a website chat inbox still works. Nobody can sign up or be invited with a `@mlimacoffee.example` address.
+- Its help center asks search engines not to index it, since anyone in the demo can publish articles.
+
+The content and the builder live in [`lib/server/demo`](lib/server/demo). Set `DEMO_ACCOUNTS=off` to turn the demo off: the accounts disappear from the sign-in page, open demo sessions end, its help center, chat and API keys stop working, and the next run of the cron job deletes it.
 
 ## Environment variables
 
@@ -47,6 +67,7 @@ To use another Postgres, set `DATABASE_URL` in `.env.local`; `npm run dev` then 
 | `CONTACT_WEBHOOK_URL` | no | Forwards the marketing site's contact form as a JSON POST (Slack workflow, Zapier, your CRM …). |
 | `META_GRAPH_VERSION` | no | Graph API version for Meta channels (default `v27.0`). |
 | `DATABASE_POOL_SIZE` | no | Connections per server instance (default 5 on Vercel). |
+| `DEMO_ACCOUNTS` | no | Set to `off` to remove the [demo accounts](#demo-accounts) from the sign-in page and turn the demo workspace off. On by default. |
 
 ## Deploy to Vercel
 
@@ -162,6 +183,7 @@ The hero images in [`public/screenshots/`](public/screenshots) are 2× captures 
 ## Before you launch
 
 - Plan limits and prices in [`PricingSection.tsx`](components/Blocks/PricingSection.tsx) are placeholders, and nothing enforces them yet.
+- The demo accounts are on by default. Set `DEMO_ACCOUNTS=off` if this deployment is only for your own team.
 - There are no Privacy or Terms pages yet. Meta requires a privacy policy URL for app review; add the pages and link them from the footer.
 - Send a test from every channel you connect, and from **Settings → API & webhooks → Send test** for each webhook.
 - The docs' [changelog](app/docs/changelog/page.tsx) promises that a replaced API version keeps working for at least 12 months. Change it if that's not your policy.
