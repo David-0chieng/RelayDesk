@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import Script from "next/script"
 
@@ -8,6 +9,12 @@ import { helpCenterAccess } from "@/lib/server/help-access"
 function textOn(hex: string) {
   const [r, g, b] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? "#1f1300" : "#ffffff"
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ workspace: string }> }): Promise<Metadata> {
+  const center = await helpCenterAccess((await params).workspace)
+  // Anyone trying the demo can publish articles here, so keep it out of search results.
+  return center?.demo ? { robots: { index: false, follow: false } } : {}
 }
 
 export default async function HelpLayout({ children, params }: { children: React.ReactNode; params: Promise<{ workspace: string }> }) {

@@ -7,6 +7,7 @@ import sanitizeHtml from "sanitize-html"
 import { badRequest, notFound } from "../api"
 import { workspaceSettings } from "../auth/session"
 import { db, schema } from "../db"
+import { demoEnabled } from "../demo/accounts"
 
 type ArticleRow = typeof schema.kbArticles.$inferSelect
 type CategoryRow = typeof schema.kbCategories.$inferSelect
@@ -314,12 +315,13 @@ export interface PublicHelpCenter {
   accentColor: string
   enabled: boolean
   widgetToken: string | null
+  demo: boolean
 }
 
 export async function helpCenterBySlug(slug: string): Promise<PublicHelpCenter | null> {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null
   const [workspace] = await db.select().from(schema.workspaces).where(eq(schema.workspaces.slug, slug)).limit(1)
-  if (!workspace) return null
+  if (!workspace || (workspace.demo && !demoEnabled())) return null
   const settings = workspaceSettings(workspace.settings).helpCenter
   const [widget] = await db
     .select({ token: schema.inboxes.publicToken })
@@ -336,6 +338,7 @@ export async function helpCenterBySlug(slug: string): Promise<PublicHelpCenter |
     accentColor: settings.accentColor,
     enabled: settings.enabled,
     widgetToken: widget?.token ?? null,
+    demo: workspace.demo,
   }
 }
 

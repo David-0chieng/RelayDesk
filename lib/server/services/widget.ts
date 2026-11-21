@@ -9,6 +9,7 @@ import { DEFAULT_WIDGET_CONFIG, type WidgetConfig } from "@/lib/shared/types"
 import { HttpError } from "../api"
 import { decryptJson, hmacHex, readSignedValue, safeEqual, sha256, signValue } from "../crypto"
 import { db, schema } from "../db"
+import { demoEnabled } from "../demo/accounts"
 import { systemMailConfigured } from "../mail"
 import { latestEventId } from "../realtime/publish"
 import { foldContact } from "./contacts"
@@ -19,12 +20,15 @@ export type InboxRow = typeof schema.inboxes.$inferSelect
 
 export async function widgetInbox(token: string) {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null
-  const [inbox] = await db
-    .select()
+  const [row] = await db
+    .select({ inbox: schema.inboxes, demo: schema.workspaces.demo })
     .from(schema.inboxes)
+    .innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.inboxes.workspaceId))
     .where(and(eq(schema.inboxes.publicToken, token), eq(schema.inboxes.channel, "widget")))
     .limit(1)
-  return inbox ?? null
+  // The demo's chat closes along with the rest of the demo (DEMO_ACCOUNTS=off).
+  if (!row || (row.demo && !demoEnabled())) return null
+  return row.inbox
 }
 
 export function widgetConfig(inbox: Pick<InboxRow, "config">): WidgetConfig {
