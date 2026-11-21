@@ -159,7 +159,7 @@ export interface CannedResponseDTO {
 /** Everything the dashboard needs once, on load. */
 export interface BootstrapDTO {
   me: AgentDTO & { phone: string; notificationPrefs: import("./types").NotificationPrefs }
-  workspace: { id: string; name: string; slug: string; timezone: string; settings: import("./types").WorkspaceSettings }
+  workspace: { id: string; name: string; slug: string; timezone: string; settings: import("./types").WorkspaceSettings; demo: boolean }
   agents: AgentDTO[]
   teams: TeamDTO[]
   inboxes: InboxDTO[]

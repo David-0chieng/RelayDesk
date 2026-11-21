@@ -13,12 +13,13 @@ export interface WorkspaceInfo {
   slug: string
   timezone: string
   settings: WorkspaceSettings
+  demo: boolean
 }
 
 export async function loadWorkspace(workspaceId: string, tx: Tx = db): Promise<WorkspaceInfo> {
   const [row] = await tx.select().from(schema.workspaces).where(eq(schema.workspaces.id, workspaceId)).limit(1)
   if (!row) throw new Error(`Workspace ${workspaceId} not found`)
-  return { id: row.id, name: row.name, slug: row.slug, timezone: row.timezone, settings: workspaceSettings(row.settings) }
+  return { id: row.id, name: row.name, slug: row.slug, timezone: row.timezone, settings: workspaceSettings(row.settings), demo: row.demo }
 }
 
 export interface MemberRow {

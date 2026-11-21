@@ -15,6 +15,7 @@ import {
 
 import { randomToken, sha256 } from "../crypto"
 import { db, schema } from "../db"
+import { demoEnabled } from "../demo/accounts"
 import { appUrl } from "../env"
 import { clientIp } from "../rate-limit"
 
@@ -29,7 +30,7 @@ export interface SessionContext {
   sessionId: string
   lastUsedAt: Date
   user: { id: string; name: string; email: string; jobTitle: string; phone: string; avatarFileId: string | null }
-  workspace: { id: string; name: string; slug: string; timezone: string; settings: WorkspaceSettings }
+  workspace: { id: string; name: string; slug: string; timezone: string; settings: WorkspaceSettings; demo: boolean }
   role: Role
   availability: Availability
   notificationPrefs: NotificationPrefs
@@ -124,6 +125,8 @@ async function loadSession(sessionId: string): Promise<SessionContext | null> {
   const membership =
     workspaceRows.find((candidate) => candidate.workspace.id === row.sessionWorkspaceId) ?? workspaceRows[0]
   if (!membership) return null
+  // Turning the demo off (DEMO_ACCOUNTS=off) also ends the sessions already in it.
+  if (membership.workspace.demo && !demoEnabled()) return null
   if (membership.workspace.id !== row.sessionWorkspaceId) {
     await db.update(sessions).set({ workspaceId: membership.workspace.id }).where(eq(sessions.id, sessionId))
   }
@@ -138,6 +141,7 @@ async function loadSession(sessionId: string): Promise<SessionContext | null> {
       slug: membership.workspace.slug,
       timezone: membership.workspace.timezone,
       settings: workspaceSettings(membership.workspace.settings),
+      demo: membership.workspace.demo,
     },
     role: membership.role,
     availability: membership.availability,

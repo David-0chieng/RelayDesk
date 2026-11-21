@@ -4,6 +4,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm"
 
 import { DUMMY_PASSWORD_HASH, hashPassword, randomToken, sha256, verifyPassword } from "../crypto"
 import { db, schema } from "../db"
+import { isDemoEmail } from "../demo/accounts"
 import { appUrl } from "../env"
 import { sendSystemEmail, simpleEmailHtml, systemMailConfigured } from "../mail"
 import { createInbox } from "../services/inboxes"
@@ -27,10 +28,14 @@ export function slugify(value: string) {
   )
 }
 
+/** Slugs that mean something else, e.g. the demo's help center at /help/demo. */
+const RESERVED_SLUGS = new Set(["demo"])
+
 async function uniqueWorkspaceSlug(name: string) {
   const base = slugify(name)
   for (let attempt = 0; attempt < 6; attempt++) {
     const candidate = attempt === 0 ? base : `${base}-${randomToken(4).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 4)}`
+    if (RESERVED_SLUGS.has(candidate)) continue
     const [taken] = await db
       .select({ id: schema.workspaces.id })
       .from(schema.workspaces)
@@ -84,9 +89,12 @@ export async function checkCredentials(emailInput: string, password: string): Pr
     await verifyPassword(password, DUMMY_PASSWORD_HASH)
     return { ok: false, reason: "invalid" }
   }
-  if (user.lockedUntil && user.lockedUntil > new Date()) return { ok: false, reason: "locked", unlockAt: user.lockedUntil }
+  // Wrong guesses never lock the shared demo accounts; anyone could lock everyone else out.
+  const demo = isDemoEmail(user.email)
+  if (!demo && user.lockedUntil && user.lockedUntil > new Date()) return { ok: false, reason: "locked", unlockAt: user.lockedUntil }
 
   if (!(await verifyPassword(password, user.passwordHash))) {
+    if (demo) return { ok: false, reason: "invalid" }
     const failed = user.failedLogins + 1
     await db
       .update(schema.users)
@@ -129,7 +137,8 @@ export async function issuePasswordReset(userId: string) {
 export async function requestPasswordReset(email: string) {
   if (!systemMailConfigured()) return { emailed: false as const, mailConfigured: false }
   const user = await findUserByEmail(email)
-  if (user) {
+  // Demo addresses can't receive mail, and the demo password isn't theirs to change.
+  if (user && !isDemoEmail(user.email)) {
     const link = await issuePasswordReset(user.id)
     await sendSystemEmail({
       to: user.email,

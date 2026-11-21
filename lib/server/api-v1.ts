@@ -9,6 +9,7 @@ import { newRequestId, plausibleApiKey } from "./api-keys"
 import { workspaceSettings, type SessionContext } from "./auth/session"
 import { sha256 } from "./crypto"
 import { db, schema } from "./db"
+import { demoEnabled } from "./demo/accounts"
 import { appUrl } from "./env"
 import { clientIp, rateLimit } from "./rate-limit"
 import { loadMembers, type MemberRow } from "./services/context"
@@ -67,6 +68,8 @@ async function findKey(request: Request) {
     .where(eq(schema.apiKeys.tokenHash, sha256(token)))
     .limit(1)
   if (!row) throw apiError(401, "invalid_api_key", "This API key doesn't exist. Check that you copied all of it.")
+  // Keys made in the demo stop working once the demo is turned off (DEMO_ACCOUNTS=off).
+  if (row.workspace.demo && !demoEnabled()) throw apiError(401, "invalid_api_key", "This API key doesn't exist. Check that you copied all of it.")
   return row
 }
 
@@ -113,7 +116,7 @@ async function buildContext(key: KeyRow, workspace: WorkspaceRow, requestId: str
   return {
     viewer: {
       user: { id: NO_USER, name: key.name, email: "", jobTitle: "", phone: "", avatarFileId: null },
-      workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, timezone: workspace.timezone, settings: workspaceSettings(workspace.settings) },
+      workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, timezone: workspace.timezone, settings: workspaceSettings(workspace.settings), demo: workspace.demo },
       role: "admin",
     },
     visible: inboxes.map((inbox) => inbox.id),
