@@ -8,6 +8,7 @@ import { replyWindow } from "../services/serialize"
 import { fileUrl, fetchRemoteFile } from "../storage"
 import { DeliveryError, inboxSecrets, type InboxRow, type OutgoingContext } from "./dispatch"
 import { extensionFor, graph } from "./meta"
+import { splitText, utf8Bytes } from "./split-text"
 
 export interface MessengerConfig {
   pageId: string
@@ -188,12 +189,11 @@ export async function sendMessaging(
     externalId = result.message_id ?? externalId
   }
   const text = plainMentions(message.body).trim()
-  if (text) {
-    const chunks = text.match(/[\s\S]{1,1900}/g) ?? []
-    for (const chunk of chunks) {
-      const result = await send({ text: chunk }, tagged)
-      externalId = result.message_id ?? externalId
-    }
+  // Instagram takes 1,000 bytes of text per message; Messenger 2,000 characters.
+  const pieces = inbox.channel === "instagram" ? splitText(text, 1000, utf8Bytes) : splitText(text, 1900)
+  for (const piece of pieces) {
+    const result = await send({ text: piece }, tagged)
+    externalId = result.message_id ?? externalId
   }
   return { externalId }
 }

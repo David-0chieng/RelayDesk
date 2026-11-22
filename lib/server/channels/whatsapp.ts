@@ -7,6 +7,7 @@ import { ingestIncoming, plainMentions, updateMessageStatus } from "../services/
 import { readFileBuffer } from "../storage"
 import { DeliveryError, inboxSecrets, type InboxRow, type OutgoingContext } from "./dispatch"
 import { downloadWithToken, extensionFor, graph } from "./meta"
+import { splitText } from "./split-text"
 
 export interface WhatsAppConfig {
   phoneNumberId: string
@@ -220,7 +221,8 @@ export async function sendWhatsApp(context: OutgoingContext) {
     form.set("type", file.contentType)
     form.set("file", new Blob([new Uint8Array(data)], { type: file.contentType }), file.fileName)
     const uploaded = await graph<{ id: string }>(`${config.phoneNumberId}/media`, { token, form })
-    const caption = !captionUsed && text && kind !== "audio" && kind !== "sticker" ? text : undefined
+    // Captions are limited to 1,024 characters; longer text goes in its own message.
+    const caption = !captionUsed && text && text.length <= 1024 && kind !== "audio" && kind !== "sticker" ? text : undefined
     if (caption) captionUsed = true
     const result = await send({
       type: kind,
@@ -229,8 +231,10 @@ export async function sendWhatsApp(context: OutgoingContext) {
     externalId = result.messages?.[0]?.id ?? externalId
   }
   if (text && !captionUsed) {
-    const result = await send({ type: "text", text: { body: text.slice(0, 4096), preview_url: /https?:\/\//.test(text) } })
-    externalId = result.messages?.[0]?.id ?? externalId
+    for (const piece of splitText(text, 4096)) {
+      const result = await send({ type: "text", text: { body: piece, preview_url: /https?:\/\//.test(piece) } })
+      externalId = result.messages?.[0]?.id ?? externalId
+    }
   }
   return { externalId }
 }
