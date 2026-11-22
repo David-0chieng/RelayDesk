@@ -627,7 +627,7 @@ class DemoBuilder {
       this.notifications.push({
         conversation,
         user,
-        type: "new_conversation",
+        type: "assigned",
         actor: null,
         at,
         title: () => `New conversation from ${conversation.contactName} assigned to you`,
