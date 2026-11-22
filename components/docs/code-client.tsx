@@ -51,10 +51,10 @@ export function CopyButton({ text, className, label = "Copy" }: { text: string; 
         "inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-desk-ink-3 transition-colors hover:bg-desk-line/70 hover:text-desk-ink",
         className
       )}
-      aria-label={copied ? "Copied" : `${label} code`}
+      aria-label={copied ? "Copied" : label ? `${label} code` : "Copy code"}
     >
       {copied ? <IconCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" /> : <IconCopy className="size-3.5" />}
-      <span>{copied ? "Copied" : label}</span>
+      {label ? <span>{copied ? "Copied" : label}</span> : null}
     </button>
   )
 }
@@ -81,11 +81,11 @@ export interface RenderedTab {
 }
 
 /** Code in several languages (or for several platforms), one visible at a time. */
-export function TabbedCode({ tabs, syncKey, title }: { tabs: RenderedTab[]; syncKey: string | null; title?: string }) {
+export function TabbedCode({ tabs, syncKey, title, className }: { tabs: RenderedTab[]; syncKey: string | null; title?: string; className?: string }) {
   const active = useTabChoice(tabs, syncKey)
 
   return (
-    <div className="docs-code not-prose">
+    <div className={cn("docs-code not-prose", className)}>
       <div className="flex items-center gap-2 border-b border-[var(--code-line)] pr-1.5 pl-1">
         {title ? <span className="shrink-0 pl-2.5 pr-1 text-[12px] font-medium text-desk-ink-3">{title}</span> : null}
         <div role="tablist" aria-label={title ?? "Language"} className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto">
