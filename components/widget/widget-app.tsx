@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { IconAlertCircle, IconArrowUp, IconClock, IconLoader2, IconMail, IconPaperclip, IconX } from "@tabler/icons-react"
 
 import type { AttachmentDTO, WidgetMessageDTO } from "@/lib/shared/dto"
+import { VISITOR_FILE_ACCEPT } from "@/lib/shared/uploads"
 import { cn } from "@/lib/utils"
 
 import { AttachmentList, Avatar, AvatarStack, CsatCard, RichText, TypingDots } from "./widget-parts"
@@ -35,7 +36,6 @@ type Upload = {
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024
 const MAX_FILES = 5
-const ACCEPT = "image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv,.doc,.docx,.xls,.xlsx,audio/*,video/mp4,video/quicktime,video/webm"
 const STREAM_EVENTS = ["message.created", "message.updated", "conversation.status", "typing"] as const
 
 const noopSubscribe = () => () => {}
@@ -1110,7 +1110,7 @@ export function WidgetApp({
                     ref={fileRef}
                     type="file"
                     multiple
-                    accept={ACCEPT}
+                    accept={VISITOR_FILE_ACCEPT}
                     className="hidden"
                     onChange={(event) => {
                       if (event.target.files) addFiles(event.target.files)
