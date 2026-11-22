@@ -39,13 +39,13 @@ A reply goes to the customer on the conversation's channel: into their chat wind
 
 ## Reply windows {#reply-windows}
 
-WhatsApp, Messenger and Instagram only accept replies for 24 hours after the customer's last message (7 days on Messenger and Instagram inboxes that use the human agent tag). After that, a reply gets `400 bad_request`, with the reason in `error`:
+WhatsApp, Messenger and Instagram only accept replies for 24 hours after the customer's last message. Messenger and Instagram inboxes that use the human agent tag allow 7 days, but only for replies a person writes, so send those as the teammate with `authorId`; a reply from the key itself still gets 24 hours. After that, a reply gets `400 bad_request`, with the reason in `error`:
 
 :::response messages.create 400
 
 :::
 
-Check the conversation's `replyWindow` before you reply: `open` says whether a normal reply can go now, and `endsAt` when the window closes. Notes aren't affected; you can add one at any time.
+Check the conversation's `replyWindow` before you reply: `open` says whether a teammate's reply can go now, and `endsAt` when the window closes. Notes aren't affected; you can add one at any time.
 
 On WhatsApp, an approved message template can still be sent after the window has closed. Send it in `template`, and put the same text in `body`, which is required either way:
 

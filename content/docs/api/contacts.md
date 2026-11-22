@@ -46,7 +46,7 @@ There's no single "create or update" call. Look the customer up by your ID first
 [Update a customer](/docs/api/contacts/update) with the `id` you found, sending only what changed. Otherwise, [create a customer](/docs/api/contacts/create) with your ID in `identifier`.
 :::
 
-Creating also refuses an email address that another customer has, in any case. When that happens, look the customer up by `email` and decide whether it's the same person.
+Creating also refuses an email address that another customer has, in any case. When that happens, look the customer up by `email` and decide whether it's the same person. Updating doesn't refuse one: both profiles then suggest [merging](/docs/customers#merge-duplicates), for your team to decide.
 
 To add many customers at once, an admin can import a CSV file in RelayDesk instead; see [Import and export](/docs/customers/import-export). Imports don't send webhooks.
 

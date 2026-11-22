@@ -207,8 +207,9 @@ const conversationFields: Field[] = [
     type: "string",
     nullable: true,
     description: text(
-      "Who the customer is on this channel: their email address, their WhatsApp number (digits only), their Messenger or Instagram ID,",
-      "or a website visitor's ID, which is `user:` and your ID once they're [verified](/docs/chat/identity-verification)."
+      "Who the customer is on this channel: their email address, their WhatsApp number (digits only) or, for someone with a WhatsApp",
+      "[username](/docs/channels/whatsapp#usernames) whose number isn't shared, their business-scoped ID like `KE.13491208655302741918`,",
+      "their Messenger or Instagram ID, or a website visitor's ID, which is `user:` and your ID once they're [verified](/docs/chat/identity-verification)."
     ),
   },
   {
@@ -241,11 +242,11 @@ const conversationFields: Field[] = [
     name: "replyWindow",
     type: "object",
     description: text(
-      "Whether you can reply right now. WhatsApp, Messenger and Instagram only take replies for 24 hours after the customer's last message",
-      "(7 days on Messenger and Instagram inboxes that use the human agent tag)."
+      "Whether a teammate can reply right now. WhatsApp, Messenger and Instagram only take replies for 24 hours after the customer's last message",
+      "(7 days on Messenger and Instagram inboxes that use the human agent tag, for replies a person writes)."
     ),
     fields: [
-      { name: "open", type: "boolean", description: "A normal reply can be sent now. Always `true` for website chat and email." },
+      { name: "open", type: "boolean", description: "A teammate's reply can be sent now. Always `true` for website chat and email." },
       dateTime("endsAt", "When the window closes, or closed. `null` for website chat and email, and until the customer first writes.", { nullable: true }),
       { name: "reason", type: "string", nullable: true, description: "Why a reply can't be sent now, in plain words. `null` while the window is open." },
       { name: "templatesAllowed", type: "boolean", description: "`true` on WhatsApp, where an approved template can be sent even after the window closes." },
@@ -456,7 +457,12 @@ const objects: Schema[] = [
             uuid("inboxId", "The inbox."),
             { name: "inboxName", type: "string", description: "The inbox's name." },
             { name: "channel", type: "string", enum: CHANNELS, description: "The inbox's channel." },
-            { name: "handle", type: "string", nullable: true, description: "Their email address or WhatsApp number there. `null` on other channels." },
+            {
+              name: "handle",
+              type: "string",
+              nullable: true,
+              description: "Their email address or WhatsApp number there. `null` on other channels, and on WhatsApp for someone whose number Meta doesn't share.",
+            },
             { name: "verified", type: "boolean", description: "Website chat: `true` if your site vouched for them with identity verification." },
           ],
         },
@@ -968,7 +974,7 @@ export const endpoints: Endpoint[] = [
       }),
     ],
     errors: [
-      { status: 400, code: "bad_request", when: "The body isn't a JSON object. (This endpoint answers `bad_request` here, not `invalid_json`.)" },
+      { status: 400, code: "invalid_json", when: "The body isn't valid JSON." },
       { status: 400, code: "validation_failed", when: "A field is missing or invalid. For an email inbox, `subject` and `body` are required." },
       { status: 400, code: "validation_failed", when: "`to` isn't an email address, or for WhatsApp, has fewer than 8 digits." },
       { status: 400, code: "validation_failed", when: "There's a `template`, but the inbox isn't WhatsApp." },
@@ -1233,9 +1239,10 @@ export const endpoints: Endpoint[] = [
     notes: md(
       "### Reply windows",
       "",
-      "WhatsApp, Messenger and Instagram only take replies for 24 hours after the customer's last message (7 days on Messenger and Instagram",
-      "inboxes that use the human agent tag). After that, a reply gets `400 bad_request` with the reason. Check the conversation's `replyWindow`",
-      "first; on WhatsApp you can still send a `template`. Notes can be added at any time.",
+      "WhatsApp, Messenger and Instagram only take replies for 24 hours after the customer's last message. On Messenger and Instagram inboxes",
+      "that use the human agent tag it's 7 days, but only for replies sent as a teammate with `authorId`: Meta allows the tag only on messages",
+      "a person writes, so a reply from the key itself still gets 24 hours. After that, a reply gets `400 bad_request` with the reason. Check the",
+      "conversation's `replyWindow` first; on WhatsApp you can still send a `template`. Notes can be added at any time.",
       "",
       "### What a reply changes",
       "",
@@ -1426,7 +1433,17 @@ export const endpoints: Endpoint[] = [
           maxLength: 120,
           description: "Their name. `\"\"` clears it, and they're shown by their email address, phone number or `Visitor` instead.",
         },
-        { name: "email", type: "string", format: "email", nullable: true, maxLength: 200, description: "Their email address, stored in lower case. `null` or `\"\"` removes it." },
+        {
+          name: "email",
+          type: "string",
+          format: "email",
+          nullable: true,
+          maxLength: 200,
+          description: text(
+            "Their email address, stored in lower case. `null` or `\"\"` removes it. Unlike creating, an address another customer has is accepted:",
+            "both profiles then suggest [merging](/docs/customers#merge-duplicates)."
+          ),
+        },
         {
           name: "phone",
           type: "string",
@@ -1752,10 +1769,7 @@ export const errorCodes: { status: number; code: string; description: string }[]
   {
     status: 400,
     code: "bad_request",
-    description: text(
-      "The request can't be done as asked, like a reply after a WhatsApp conversation's 24-hour window closed. `error` says why.",
-      "Starting a conversation also answers this when the body isn't JSON."
-    ),
+    description: "The request can't be done as asked, like a reply after a WhatsApp conversation's 24-hour window closed. `error` says why.",
   },
   { status: 400, code: "unknown_author", description: "`authorId` isn't a teammate in this workspace." },
   { status: 400, code: "author_without_access", description: "The teammate in `authorId` can't work in the conversation's inbox." },
@@ -1774,7 +1788,16 @@ export const errorCodes: { status: number; code: string; description: string }[]
     code: "insufficient_permissions",
     description: "The key isn't allowed to do this. The `X-RelayDesk-Required-Permission` header names what it needs, like `contacts:write`.",
   },
-  { status: 404, code: "not_found", description: "There's no conversation, customer or inbox with that ID (or number) in your workspace." },
+  {
+    status: 404,
+    code: "not_found",
+    description: "There's no conversation, customer or inbox with that ID (or number) in your workspace, or no endpoint at that path, like `/api/v1/customers`.",
+  },
+  {
+    status: 405,
+    code: "method_not_allowed",
+    description: "The endpoint doesn't take that method, like `PUT /api/v1/conversations/42`. The `Allow` header lists the ones it does.",
+  },
   { status: 409, code: "idempotency_key_in_use", description: "A request with this `Idempotency-Key` is still running. Retry in a moment." },
   { status: 422, code: "idempotency_key_reused", description: "This `Idempotency-Key` was already used for a different request: another method, path or body." },
   { status: 429, code: "rate_limited", description: "The key made more than 300 requests this minute. Wait the number of seconds in `Retry-After`." },
