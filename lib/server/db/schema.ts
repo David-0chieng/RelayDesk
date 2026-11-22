@@ -770,3 +770,17 @@ export const kbArticles = pgTable(
     index("kb_articles_search").using("gin", sql`to_tsvector('english', ${t.title} || ' ' || ${t.body})`),
   ]
 )
+
+/** "Was this page helpful?" answers from the public developer docs (/docs), with an optional comment. */
+export const docsFeedback = pgTable(
+  "docs_feedback",
+  {
+    id: id(),
+    /** The page's path, e.g. /docs/api/conversations/list. */
+    page: text().notNull(),
+    helpful: boolean().notNull(),
+    comment: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("docs_feedback_page").on(t.page, t.createdAt)]
+)
