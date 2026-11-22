@@ -21,7 +21,7 @@ interface RunResult {
 
 export function useMacroLookups(): Lookups {
   const desk = useDesk()
-  return useMemo(() => ({ agents: desk.agents, teams: desk.teams, labels: desk.labels, inboxes: desk.inboxes, slaPolicies: [] }), [desk])
+  return useMemo(() => ({ agents: desk.agents, teams: desk.teams, labels: desk.labels, inboxes: desk.inboxes, slaPolicies: desk.slaPolicies }), [desk])
 }
 
 /** Runs a macro and says how it went; the conversations update live as the actions land. */

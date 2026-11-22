@@ -175,6 +175,8 @@ export interface BootstrapDTO {
   macros: MacroDTO[]
   /** This person's saved conversation folders. */
   folders: FolderDTO[]
+  /** Names for the SLA policies that macros can apply. */
+  slaPolicies: { id: string; name: string }[]
 }
 
 export interface MacroDTO {

@@ -40,7 +40,7 @@ export async function contextFor(session: SessionContext): Promise<AgentContext>
 export async function bootstrap(context: AgentContext): Promise<BootstrapDTO> {
   const { session, members, me, visible } = context
   const workspaceId = session.workspace.id
-  const [teams, teamMembers, inboxes, labels, canned, counts, unread, lastEventId, [anyConversation], macros, folders] = await Promise.all([
+  const [teams, teamMembers, inboxes, labels, canned, counts, unread, lastEventId, [anyConversation], macros, folders, slaPolicies] = await Promise.all([
     db.select().from(schema.teams).where(eq(schema.teams.workspaceId, workspaceId)).orderBy(schema.teams.name),
     db
       .select({ teamId: schema.teamMembers.teamId, userId: schema.teamMembers.userId })
@@ -59,6 +59,7 @@ export async function bootstrap(context: AgentContext): Promise<BootstrapDTO> {
     db.select({ id: schema.conversations.id }).from(schema.conversations).where(eq(schema.conversations.workspaceId, workspaceId)).limit(1),
     listMacros(workspaceId, me.id),
     listFolders(workspaceId, me.id),
+    db.select({ id: schema.slaPolicies.id, name: schema.slaPolicies.name }).from(schema.slaPolicies).where(eq(schema.slaPolicies.workspaceId, workspaceId)).orderBy(schema.slaPolicies.name),
   ])
   const memberIdsByInbox = await inboxMemberIds(inboxes.map((inbox) => inbox.id))
   const now = Date.now()
@@ -96,6 +97,7 @@ export async function bootstrap(context: AgentContext): Promise<BootstrapDTO> {
     hasConversations: Boolean(anyConversation),
     macros,
     folders,
+    slaPolicies,
   }
 }
 
