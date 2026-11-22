@@ -313,7 +313,12 @@ export function TeamsSettings({ teams, agents }: { teams: TeamRow[]; agents: { i
           <Field label="Description" optional>
             <input className={inputClass} value={editing.description} onChange={(event) => setEditing({ ...editing, description: event.target.value })} placeholder="Refunds, invoices and payment problems" />
           </Field>
-          <Toggle checked={editing.autoAssign} onChange={(autoAssign) => setEditing({ ...editing, autoAssign })} label="Assign this team's conversations automatically" />
+          <Toggle
+            checked={editing.autoAssign}
+            onChange={(autoAssign) => setEditing({ ...editing, autoAssign })}
+            label="Assign this team's conversations automatically"
+            hint="Shares them out among the team's members who are online. When it's off, they wait unassigned in the team's view until someone takes them."
+          />
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium text-desk-ink">Members</legend>
             <div className="grid max-h-56 gap-1.5 overflow-y-auto">

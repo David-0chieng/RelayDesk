@@ -8,7 +8,8 @@ import { isOnline, loadMembers, type MemberRow } from "./context"
 /**
  * Round-robin auto-assignment: among the inbox's members (narrowed to the conversation's team,
  * if any) who are online and under the workspace's open-conversation cap, pick whoever got an
- * automatic assignment least recently, breaking ties by the lightest current load.
+ * automatic assignment least recently, breaking ties by the lightest current load. A team with
+ * automatic assignment off keeps its conversations unassigned for its members to take.
  */
 export async function pickAssignee(
   tx: Tx,
@@ -22,8 +23,9 @@ export async function pickAssignee(
   let candidateIds = new Set(inboxMemberRows.map((row) => row.userId))
 
   if (input.teamId) {
-    const [team] = await tx.select().from(schema.teams).where(eq(schema.teams.id, input.teamId)).limit(1)
-    if (team?.autoAssign) {
+    const [team] = await tx.select({ autoAssign: schema.teams.autoAssign }).from(schema.teams).where(eq(schema.teams.id, input.teamId)).limit(1)
+    if (team && !team.autoAssign) return null
+    if (team) {
       const teamRows = await tx
         .select({ userId: schema.teamMembers.userId })
         .from(schema.teamMembers)
