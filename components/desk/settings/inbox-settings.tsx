@@ -331,7 +331,7 @@ window.RelayDeskSettings = { hideLauncher: true }`}</pre>
             <Field label="Name" error={general.fields.name}>
               <input className={cn(inputClass, "max-w-md")} value={values.name} onChange={(event) => setValues({ ...values, name: event.target.value })} required maxLength={80} />
             </Field>
-            <Toggle checked={values.enabled} onChange={(enabled) => setValues({ ...values, enabled })} label="Inbox is on" hint="Turning it off stops new messages here (and hides the website chat). Nothing is deleted." />
+            <Toggle checked={values.enabled} onChange={(enabled) => setValues({ ...values, enabled })} label="Inbox is on" hint="While it's off, new messages to this inbox are ignored and not saved, and the website chat is hidden. Nothing already here is deleted." />
             <Toggle
               checked={values.autoAssign}
               onChange={(autoAssign) => setValues({ ...values, autoAssign })}
