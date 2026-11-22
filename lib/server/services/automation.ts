@@ -95,9 +95,8 @@ export async function performAction(action: Action, trigger: Pick<AutomationTrig
     case "assign_team":
       return updateConversation({ ...base, patch: { teamId: first && first !== "none" ? first : null } })
     case "change_status":
-      if ((CONVERSATION_STATUSES as readonly string[]).includes(first) && first !== "snoozed") {
-        return updateConversation({ ...base, patch: { status: first as ConversationStatus } })
-      }
+      // "Snoozed" with no time snoozes until the customer replies; "Snooze for (hours)" sets a time.
+      if ((CONVERSATION_STATUSES as readonly string[]).includes(first)) return updateConversation({ ...base, patch: { status: first as ConversationStatus } })
       return
     case "change_priority":
       if ((PRIORITIES as readonly string[]).includes(first)) return updateConversation({ ...base, patch: { priority: first as Priority } })
