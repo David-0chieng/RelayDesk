@@ -8,6 +8,7 @@ import sanitizeHtml from "sanitize-html"
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 
 import { db, schema } from "../db"
+import { connectTarget } from "../net"
 import { ingestIncoming, plainMentions } from "../services/conversations"
 import { readFileBuffer } from "../storage"
 import { DeliveryError, inboxSecrets, type InboxRow, type OutgoingContext } from "./dispatch"
@@ -32,12 +33,23 @@ const bracket = (id: string) => (id.startsWith("<") ? id : `<${id}>`)
 
 /* ─────────────────────────────── Sending ─────────────────────────────── */
 
-function smtpTransport(config: EmailConfig, secrets: Partial<EmailSecrets>) {
+/** A mail server an admin typed in. In production, its checked public address (see lib/server/net.ts). */
+async function mailServer(host: string) {
+  try {
+    return await connectTarget(host)
+  } catch (error) {
+    throw new DeliveryError(error instanceof Error ? error.message : "RelayDesk can't connect to that mail server.")
+  }
+}
+
+async function smtpTransport(config: EmailConfig, secrets: Partial<EmailSecrets>) {
   if (!config.smtp?.host || !config.smtp.user || !secrets.smtpPassword) {
     throw new DeliveryError("This email inbox has no outgoing (SMTP) server set up. Add it in Settings → Inboxes.")
   }
+  const server = await mailServer(config.smtp.host)
   return createTransport({
-    host: config.smtp.host,
+    host: server.host,
+    servername: server.servername,
     port: config.smtp.port,
     secure: config.smtp.secure,
     auth: { user: config.smtp.user, pass: secrets.smtpPassword },
@@ -84,7 +96,7 @@ export async function sendEmailReply(context: OutgoingContext) {
   }
   const cc = ((conversation.meta.email as { cc?: string[] } | undefined)?.cc ?? []).filter((address) => address !== config.emailAddress)
 
-  const transport = smtpTransport(config, secrets)
+  const transport = await smtpTransport(config, secrets)
   try {
     await transport.sendMail({
       from: { name: config.displayName || inbox.name, address: config.emailAddress },
@@ -110,7 +122,7 @@ export async function sendEmailReply(context: OutgoingContext) {
 
 /** Checks SMTP credentials without sending anything (used by the inbox setup form). */
 export async function verifySmtp(config: EmailConfig, password: string) {
-  const transport = smtpTransport(config, { smtpPassword: password })
+  const transport = await smtpTransport(config, { smtpPassword: password })
   try {
     await transport.verify()
   } finally {
@@ -264,8 +276,10 @@ export async function syncImapInbox(inbox: InboxRow) {
   const secrets = inboxSecrets<EmailSecrets>(inbox)
   if (!config.imap?.enabled || !config.imap.host || !secrets.imapPassword) return { fetched: 0 }
 
+  const server = await mailServer(config.imap.host)
   const client = new ImapFlow({
-    host: config.imap.host,
+    host: server.host,
+    servername: server.servername,
     port: config.imap.port,
     secure: config.imap.secure,
     auth: { user: config.imap.user || config.smtp.user, pass: secrets.imapPassword },
@@ -310,8 +324,10 @@ export async function syncImapInbox(inbox: InboxRow) {
 
 /** Checks IMAP credentials (used by the inbox setup form). */
 export async function verifyImap(config: EmailConfig, password: string) {
+  const server = await mailServer(config.imap.host)
   const client = new ImapFlow({
-    host: config.imap.host,
+    host: server.host,
+    servername: server.servername,
     port: config.imap.port,
     secure: config.imap.secure,
     auth: { user: config.imap.user || config.smtp.user, pass: password },

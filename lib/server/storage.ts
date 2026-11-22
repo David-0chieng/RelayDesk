@@ -6,6 +6,7 @@ import { eq, inArray } from "drizzle-orm"
 import { macValue, safeEqual } from "./crypto"
 import { db, schema, type Tx } from "./db"
 import { appUrl } from "./env"
+import { publicFetch } from "./net"
 
 /** Vercel functions reject request bodies over 4.5 MB, so uploads stay under that. */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024
@@ -119,11 +120,10 @@ export const validFileSignature = (fileId: string, signature: string | null) =>
 const INLINE_TYPES = /^(image\/(png|jpe?g|gif|webp|avif|bmp)|audio\/|video\/|application\/pdf$|text\/plain$)/
 export const canDisplayInline = (contentType: string) => INLINE_TYPES.test(contentType)
 
-export async function fetchRemoteFile(url: string, init: RequestInit = {}, maxBytes = 25 * 1024 * 1024) {
-  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000) })
+/** Downloads a file from a link that arrived from outside (an attachment in a webhook), never from RelayDesk's own network. */
+export async function fetchRemoteFile(url: string, init: { headers?: Record<string, string> } = {}, maxBytes = 25 * 1024 * 1024) {
+  const response = await publicFetch(url, { headers: init.headers, timeoutMs: 20_000, maxBytes })
   if (!response.ok) throw new Error(`Download failed with ${response.status}`)
-  const length = Number(response.headers.get("content-length") ?? 0)
-  if (length && length > maxBytes) throw new Error("File is too large")
   const buffer = Buffer.from(await response.arrayBuffer())
   if (buffer.length > maxBytes) throw new Error("File is too large")
   return { data: buffer, contentType: response.headers.get("content-type") ?? "application/octet-stream" }

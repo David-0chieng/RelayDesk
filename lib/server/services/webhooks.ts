@@ -1,13 +1,11 @@
 import "server-only"
 
-import { lookup } from "node:dns/promises"
-import { isIP } from "node:net"
-
 import { and, eq, lte, sql } from "drizzle-orm"
 
 import { decryptJson, hmacHex } from "../crypto"
 import { db, schema } from "../db"
 import { isProduction } from "../env"
+import { publicFetch, resolvePublic, UnsafeAddressError } from "../net"
 import { defer } from "./defer"
 
 export const WEBHOOK_EVENTS = [
@@ -23,23 +21,6 @@ export const WEBHOOK_EVENTS = [
 /** Waits between attempts: eight tries over about two days before a delivery is marked failed. */
 export const RETRY_MINUTES = [1, 5, 30, 120, 360, 720, 1440]
 
-function isPrivateAddress(address: string) {
-  if (isIP(address) === 6) {
-    const value = address.toLowerCase()
-    return value === "::1" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe80") || value === "::" || value.startsWith("::ffff:127.") || value.startsWith("::ffff:10.") || value.startsWith("::ffff:192.168.")
-  }
-  const [a, b] = address.split(".").map(Number)
-  return (
-    a === 10 ||
-    a === 127 ||
-    a === 0 ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127)
-  )
-}
-
 /** Webhook targets must be public HTTPS URLs (plain HTTP and localhost are allowed in development). */
 export async function assertPublicUrl(raw: string) {
   let url: URL
@@ -50,9 +31,11 @@ export async function assertPublicUrl(raw: string) {
   }
   if (url.protocol !== "https:" && !(url.protocol === "http:" && !isProduction)) throw new Error("Use an https:// URL.")
   if (!isProduction) return url
-  const addresses = isIP(url.hostname) ? [{ address: url.hostname }] : await lookup(url.hostname, { all: true }).catch(() => [])
-  if (!addresses.length) throw new Error("That host name doesn't resolve.")
-  if (addresses.some((entry) => isPrivateAddress(entry.address))) throw new Error("Webhooks can't point at private network addresses.")
+  try {
+    await resolvePublic(url.hostname)
+  } catch (error) {
+    throw new Error(error instanceof UnsafeAddressError && /private/.test(error.message) ? "Webhooks can't point at private network addresses." : "That host name doesn't resolve.")
+  }
   return url
 }
 
@@ -147,8 +130,9 @@ export async function attemptDelivery(deliveryId: string, options: { force?: boo
   let status: number | null = null
   let error: string | null = null
   try {
+    // Checked again on every attempt, and sent to the address that was checked (see lib/server/net.ts).
     await assertPublicUrl(row.hook.url)
-    const response = await fetch(row.hook.url, {
+    const response = await publicFetch(row.hook.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -159,8 +143,8 @@ export async function attemptDelivery(deliveryId: string, options: { force?: boo
         ...webhookSignatureHeaders(secret, previousSecret, timestamp, body),
       },
       body,
-      redirect: "manual",
-      signal: AbortSignal.timeout(10_000),
+      timeoutMs: 10_000,
+      maxBytes: 0,
     })
     status = response.status
     if (!response.ok) error = `Responded with ${response.status}`

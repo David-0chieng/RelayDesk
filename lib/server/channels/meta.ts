@@ -2,6 +2,7 @@ import "server-only"
 
 import { hmacHex, safeEqual } from "../crypto"
 import { META_GRAPH_URL, META_GRAPH_VERSION } from "../env"
+import { publicFetch } from "../net"
 import { DeliveryError } from "./dispatch"
 
 /** Meta signs every webhook body with the app secret: X-Hub-Signature-256: sha256=<hex>. */
@@ -88,9 +89,9 @@ export async function graph<T>(
   return data as T
 }
 
-/** Downloads media Meta hosts behind the access token. */
+/** Downloads media Meta hosts behind the access token. The link comes from Meta, but the token must only ever go to a public host. */
 export async function downloadWithToken(url: string, token: string, maxBytes = 25 * 1024 * 1024) {
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) })
+  const response = await publicFetch(url, { headers: { Authorization: `Bearer ${token}` }, timeoutMs: 30_000, maxBytes })
   if (!response.ok) throw new Error(`Media download failed with ${response.status}`)
   const data = Buffer.from(await response.arrayBuffer())
   if (data.length > maxBytes) throw new Error("Media is too large")
