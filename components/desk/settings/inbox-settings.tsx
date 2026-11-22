@@ -157,7 +157,8 @@ function SetupGuide({ channel, setup }: { channel: Channel; setup?: Record<strin
     ],
     email: [
       "Use the address customers already write to. You'll need its mail server settings and password.",
-      "For Gmail or Google Workspace: turn on 2-step verification, then create an app password and use it here (smtp.gmail.com, port 465 with SSL; imap.gmail.com, port 993). For Outlook: smtp.office365.com port 587, outlook.office365.com port 993.",
+      "For Gmail or Google Workspace: turn on 2-step verification, then create an app password and use it here (smtp.gmail.com, port 465 with SSL; imap.gmail.com, port 993).",
+      "For Microsoft 365: Microsoft no longer accepts passwords over IMAP, so turn IMAP off and use forwarding. Sending works at smtp.office365.com, port 587, if your admin allows authenticated SMTP for the mailbox. Personal Outlook.com accounts can't sign in with a password.",
       "We sign in to check the details before saving. New mail is fetched about every minute; earlier mail isn't imported.",
       "Prefer forwarding? Turn off IMAP and point an inbound-mail service (like Postmark, Mailgun or Cloudflare Email Routing) at the address we show after saving.",
     ],

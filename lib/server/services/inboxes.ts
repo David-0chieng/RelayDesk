@@ -163,7 +163,7 @@ async function prepareChannel(channel: Channel, form: Record<string, unknown>, p
         host: str(imapForm.host, 200) || str(oldImap.host, 200),
         port: num(imapForm.port ?? oldImap.port, 993),
         secure: bool(imapForm.secure, bool(oldImap.secure, true)),
-        user: str(imapForm.user, 200) || str(oldImap.user, 200) || emailAddress,
+        user: str(imapForm.user, 200) || str(oldImap.user, 200) || str(smtpForm.user, 200) || str(oldSmtp.user, 200) || emailAddress,
         mailbox: str(imapForm.mailbox, 100) || str(oldImap.mailbox, 100) || "INBOX",
       },
       signature: typeof form.signature === "string" ? form.signature.slice(0, 2000) : str(old.config.signature, 2000),

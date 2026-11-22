@@ -138,7 +138,7 @@ export function ChannelFields({
           <Field label="Support email address" error={errors.emailAddress} hint="Customers write to this address and see it on your replies.">
             <input className={inputClass} type="email" value={text("emailAddress")} onChange={(event) => update("emailAddress", event.target.value)} placeholder="support@yourcompany.com" required />
           </Field>
-          <Field label="Sender name" optional hint="Defaults to the agent's name and your workspace.">
+          <Field label="Sender name" optional hint="The name on your replies. Defaults to the inbox name.">
             <input className={inputClass} value={text("displayName")} onChange={(event) => update("displayName", event.target.value)} placeholder="Kilele Support" maxLength={80} />
           </Field>
         </div>
@@ -154,7 +154,7 @@ export function ChannelFields({
             <Field label="Username" optional hint="Usually the email address.">
               <input className={inputClass} value={text("smtp.user")} onChange={(event) => update("smtp.user", event.target.value)} autoComplete="off" />
             </Field>
-            <Field label="Password" error={errors.smtpPassword} hint={secretHint("smtpPassword", "For Gmail and Outlook, use an app password.")} className="sm:col-span-2">
+            <Field label="Password" error={errors.smtpPassword} hint={secretHint("smtpPassword", "For Gmail, use an app password, not your Google password.")} className="sm:col-span-2">
               <input className={inputClass} type="password" value={text("smtpPassword")} onChange={(event) => update("smtpPassword", event.target.value)} autoComplete="new-password" />
             </Field>
             <div className="flex items-end pb-2.5">
@@ -184,10 +184,10 @@ export function ChannelFields({
               <Field label="Folder">
                 <input className={inputClass} value={text("imap.mailbox") || "INBOX"} onChange={(event) => update("imap.mailbox", event.target.value)} />
               </Field>
-              <Field label="Username" optional hint="If different from SMTP.">
+              <Field label="Username" optional hint="Leave empty to use the SMTP username.">
                 <input className={inputClass} value={text("imap.user")} onChange={(event) => update("imap.user", event.target.value)} autoComplete="off" />
               </Field>
-              <Field label="Password" optional hint={secretHint("imapPassword", "If different from SMTP.")} className="sm:col-span-2">
+              <Field label="Password" optional hint={secretHint("imapPassword", "Leave empty to use the SMTP password.")} className="sm:col-span-2">
                 <input className={inputClass} type="password" value={text("imapPassword")} onChange={(event) => update("imapPassword", event.target.value)} autoComplete="new-password" />
               </Field>
             </div>
@@ -201,7 +201,16 @@ export function ChannelFields({
   }
 
   const appSecret = (
-    <Field label="App secret" error={errors.appSecret} hint={secretHint("appSecret", "Meta app dashboard → App settings → Basic. Used to check webhooks really come from Meta.")}>
+    <Field
+      label="App secret"
+      error={errors.appSecret}
+      hint={secretHint(
+        "appSecret",
+        channel === "instagram"
+          ? "The Instagram app secret, from API setup with Instagram login (not the one under App settings → Basic). Used to check webhooks really come from Meta."
+          : "Meta app dashboard → App settings → Basic. Used to check webhooks really come from Meta."
+      )}
+    >
       <input className={inputClass} type="password" value={text("appSecret")} onChange={(event) => update("appSecret", event.target.value)} autoComplete="new-password" />
     </Field>
   )
