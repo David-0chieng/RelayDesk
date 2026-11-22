@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { readJson } from "@/lib/server/api"
-import { apiRoute, json } from "@/lib/server/api-v1"
+import { apiRoute, json, methodNotAllowed } from "@/lib/server/api-v1"
 import { contactDetail, deleteContact, updateContact } from "@/lib/server/services/contacts"
 
 export const GET = apiRoute<{ id: string }>(async (_request, api, { id }) => json(await contactDetail(api.viewer, api.visible, id)), { resource: "contacts" })
@@ -29,3 +29,8 @@ export const DELETE = apiRoute<{ id: string }>(async (_request, api, { id }) => 
   await deleteContact(api.viewer.workspace.id, id)
   return json({ deleted: true })
 }, { resource: "contacts" })
+
+// Anything else gets a JSON 405 with an Allow header, like every other API error.
+const notAllowed = methodNotAllowed(["GET", "PATCH", "DELETE"])
+export const POST = notAllowed
+export const PUT = notAllowed

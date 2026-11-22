@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { CONVERSATION_STATUSES } from "@/lib/shared/types"
 import { parse, readJson } from "@/lib/server/api"
-import { apiRoute, json } from "@/lib/server/api-v1"
+import { apiRoute, json, methodNotAllowed } from "@/lib/server/api-v1"
 import { postMessage } from "@/lib/server/services/conversations"
 import { findVisibleConversation, listMessages } from "@/lib/server/services/queries"
 
@@ -51,3 +51,9 @@ export const POST = apiRoute<{ id: string }>(async (request, api, { id }) => {
   })
   return json(message, { status: 201 })
 }, { resource: "conversations" })
+
+// Anything else gets a JSON 405 with an Allow header, like every other API error.
+const notAllowed = methodNotAllowed(["GET", "POST"])
+export const PUT = notAllowed
+export const PATCH = notAllowed
+export const DELETE = notAllowed

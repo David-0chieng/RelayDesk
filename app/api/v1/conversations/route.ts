@@ -1,8 +1,8 @@
 import { z } from "zod"
 
 import { CONVERSATION_STATUSES, PRIORITIES } from "@/lib/shared/types"
-import { badRequest, notFound, parse } from "@/lib/server/api"
-import { apiRoute, json } from "@/lib/server/api-v1"
+import { badRequest, notFound, parse, readJson } from "@/lib/server/api"
+import { apiRoute, json, methodNotAllowed } from "@/lib/server/api-v1"
 import { ingestIncoming, postMessage, startConversation } from "@/lib/server/services/conversations"
 import { getInbox } from "@/lib/server/services/inboxes"
 import { getConversation, listConversations } from "@/lib/server/services/queries"
@@ -45,7 +45,10 @@ const template = z.object({
   preview: z.string().max(4096),
 })
 
-const createSchema = z.discriminatedUnion("direction", [
+// Without a direction, a new conversation is one we start.
+const withDirection = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? { direction: "outgoing", ...value } : value)
+
+const createSchema = z.preprocess(withDirection, z.discriminatedUnion("direction", [
   // We write first: an email, or a WhatsApp template.
   z.object({
     direction: z.literal("outgoing"),
@@ -65,12 +68,10 @@ const createSchema = z.discriminatedUnion("direction", [
     subject: z.string().trim().max(250).default(""),
     body: z.string().trim().min(1, "Add the customer's message.").max(50_000),
   }),
-])
+]))
 
 export const POST = apiRoute(async (request, api) => {
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-  if (!body || typeof body !== "object") throw badRequest("Expected a JSON body.")
-  const input = parse(createSchema, { direction: "outgoing", ...body })
+  const input = await readJson(request, createSchema)
   const workspaceId = api.viewer.workspace.id
   const inbox = await getInbox(workspaceId, input.inboxId)
   if (!inbox) throw notFound("That inbox")
@@ -109,3 +110,9 @@ export const POST = apiRoute(async (request, api) => {
   })
   return json(await getConversation(api.viewer, api.visible, started.id), { status: 201 })
 }, { resource: "conversations" })
+
+// Anything else gets a JSON 405 with an Allow header, like every other API error.
+const notAllowed = methodNotAllowed(["GET", "POST"])
+export const PUT = notAllowed
+export const PATCH = notAllowed
+export const DELETE = notAllowed

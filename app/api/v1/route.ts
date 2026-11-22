@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm"
 
-import { apiRoute, json } from "@/lib/server/api-v1"
+import { apiRoute, json, methodNotAllowed } from "@/lib/server/api-v1"
 import { db, schema } from "@/lib/server/db"
 
 /** The workspace behind this key, with the ids other endpoints take (inboxes, teammates, teams, labels). */
@@ -20,3 +20,10 @@ export const GET = apiRoute(async (_request, api) => {
     labels: labels.map((label) => ({ id: label.id, name: label.name, color: label.color })),
   })
 })
+
+// Anything else gets a JSON 405 with an Allow header, like every other API error.
+const notAllowed = methodNotAllowed(["GET"])
+export const POST = notAllowed
+export const PUT = notAllowed
+export const PATCH = notAllowed
+export const DELETE = notAllowed

@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { parse, readJson } from "@/lib/server/api"
-import { apiRoute, json } from "@/lib/server/api-v1"
+import { apiRoute, json, methodNotAllowed } from "@/lib/server/api-v1"
 import { createContact, listContacts } from "@/lib/server/services/contacts"
 
 const listParams = z.object({
@@ -34,3 +34,9 @@ export const POST = apiRoute(async (request, api) => {
   )
   return json(await createContact(api.viewer.workspace.id, { ...input, email: input.email || null }), { status: 201 })
 }, { resource: "contacts" })
+
+// Anything else gets a JSON 405 with an Allow header, like every other API error.
+const notAllowed = methodNotAllowed(["GET", "POST"])
+export const PUT = notAllowed
+export const PATCH = notAllowed
+export const DELETE = notAllowed

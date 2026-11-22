@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { CONVERSATION_STATUSES, PRIORITIES } from "@/lib/shared/types"
 import { badRequest, readJson } from "@/lib/server/api"
-import { apiRoute, json } from "@/lib/server/api-v1"
+import { apiRoute, json, methodNotAllowed } from "@/lib/server/api-v1"
 import { db, schema } from "@/lib/server/db"
 import { setConversationLabels, updateConversation } from "@/lib/server/services/conversations"
 import { findVisibleConversation, getConversation } from "@/lib/server/services/queries"
@@ -43,3 +43,9 @@ export const PATCH = apiRoute<{ id: string }>(async (request, api, { id }) => {
   if (labelIds) await setConversationLabels({ workspaceId, conversationId: conversation.id, actor, labelIds: [...new Set(labelIds)] })
   return json(await getConversation(api.viewer, api.visible, conversation.id))
 }, { resource: "conversations" })
+
+// Anything else gets a JSON 405 with an Allow header, like every other API error.
+const notAllowed = methodNotAllowed(["GET", "PATCH"])
+export const POST = notAllowed
+export const PUT = notAllowed
+export const DELETE = notAllowed

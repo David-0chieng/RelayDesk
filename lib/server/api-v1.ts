@@ -212,6 +212,23 @@ export function json(data: unknown, init?: ResponseInit) {
   return Response.json(absoluteFileUrls(data, appUrl()), init)
 }
 
+/** Addresses under /api/v1 that aren't an endpoint (app/api/v1/[...path]): the usual JSON error, not a web page. */
+export const unknownEndpoint = apiRoute<unknown>(async (request) => {
+  throw apiError(404, "not_found", `There's no ${request.method} ${new URL(request.url).pathname} endpoint. Every endpoint is listed at ${appUrl()}/docs/api.`)
+})
+
+/** The methods an endpoint doesn't have: 405, saying which ones it does, in the same JSON as every other error. */
+export function methodNotAllowed(allowed: string[]) {
+  const handler = apiRoute<unknown>(async (request) => {
+    throw apiError(405, "method_not_allowed", `${new URL(request.url).pathname} doesn't take ${request.method}. Use ${allowed.join(" or ")}.`)
+  })
+  return async (request: Request, context: { params: Promise<unknown> }) => {
+    const response = await handler(request, context)
+    response.headers.set("Allow", allowed.join(", "))
+    return response
+  }
+}
+
 
 function errorResponse(error: unknown, requestId: string) {
   if (error instanceof HttpError) {
