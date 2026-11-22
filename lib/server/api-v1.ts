@@ -15,6 +15,7 @@ import { clientIp, rateLimit } from "./rate-limit"
 import { loadMembers, type MemberRow } from "./services/context"
 import type { Actor } from "./services/conversations"
 import { defer } from "./services/defer"
+import { nudgeTick } from "./services/tick"
 
 export const REQUESTS_PER_MINUTE = 300
 export const IDEMPOTENCY_HOURS = 24
@@ -294,6 +295,8 @@ export function apiRoute<P = Record<string, string>>(
       assertUsable(key)
       if (options.resource) assertPermission(key.permissions, options.resource, request.method)
       await touchKey(key, ip)
+      // An integration that only uses the API still gets its webhook retries and other background work on time.
+      nudgeTick(workspace.id)
 
       const api = await buildContext(key, workspace, requestId)
       const params = await context.params

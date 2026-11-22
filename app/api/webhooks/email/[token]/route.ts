@@ -1,6 +1,7 @@
 import { ingestEmail } from "@/lib/server/channels/email"
 import { rawEmailFromRequest } from "@/lib/server/channels/inbound-email"
 import { inboxByPublicToken } from "@/lib/server/services/inboxes"
+import { nudgeTick } from "@/lib/server/services/tick"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -24,6 +25,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
 
   try {
     const result = await ingestEmail(inbox, raw)
+    nudgeTick(inbox.workspaceId)
     return Response.json(result)
   } catch (error) {
     console.error(`[webhook] email inbox ${inbox.id} failed:`, error)

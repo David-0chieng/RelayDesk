@@ -11,15 +11,16 @@ import { notify } from "./notifications"
 import { replyWindow } from "./serialize"
 import { overdueConversations } from "./sla"
 import { pruneApiData } from "./developer"
+import { defer } from "./defer"
 import { retryDueWebhooks } from "./webhooks"
 
 const LEASE_SECONDS = 55
 const system = (name: string): Actor => ({ kind: "system", name })
 
 /**
- * Background work for one workspace. Runs from the Vercel cron job and, while anyone has the
- * dashboard or a chat widget open, from their live stream; the lease makes sure only one server
- * instance does it per minute.
+ * Background work for one workspace. Runs from the Vercel cron job, from the live stream of anyone
+ * with the dashboard or a chat widget open, and after API calls and incoming channel webhooks (see
+ * nudgeTick); the lease makes sure only one server instance does it per minute.
  */
 export async function maybeRunTick(workspaceId: string) {
   const [won] = await db
@@ -41,6 +42,21 @@ export async function maybeRunTick(workspaceId: string) {
     await db.update(schema.workspaces).set({ lastTickAt: new Date() }).where(eq(schema.workspaces.id, workspaceId))
   }
   return true
+}
+
+const nudged = new Map<string, number>()
+
+/**
+ * Runs the workspace's tick after the current request, if one is due, so background work like webhook
+ * retries keeps up with any activity (API calls, messages arriving from channels), not only with open
+ * dashboards. Each server instance asks at most every 30 seconds per workspace; the lease decides.
+ */
+export function nudgeTick(workspaceId: string) {
+  const now = Date.now()
+  if (now - (nudged.get(workspaceId) ?? 0) < 30_000) return
+  if (nudged.size > 10_000) nudged.clear()
+  nudged.set(workspaceId, now)
+  defer(() => maybeRunTick(workspaceId))
 }
 
 async function runTick(workspaceId: string, demo: boolean) {

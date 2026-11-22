@@ -1,6 +1,7 @@
 import { inboxSecrets } from "@/lib/server/channels/dispatch"
 import { validMetaSignature, verificationChallenge } from "@/lib/server/channels/meta"
 import { inboxByPublicToken } from "@/lib/server/services/inboxes"
+import { nudgeTick } from "@/lib/server/services/tick"
 
 export const dynamic = "force-dynamic"
 
@@ -53,5 +54,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     console.error(`[webhook] ${inbox.channel} inbox ${inbox.id} failed:`, error)
     return new Response("Temporary error", { status: 500 })
   }
+  nudgeTick(inbox.workspaceId)
   return new Response("EVENT_RECEIVED", { status: 200 })
 }
