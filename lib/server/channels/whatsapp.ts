@@ -31,7 +31,10 @@ interface WaMedia {
 }
 
 interface WaMessage {
-  from: string
+  /** The sender's phone number. Left out for people with a WhatsApp username whose number Meta can't share. */
+  from?: string
+  /** The business-scoped user id, like "KE.13491208655302741918". Always there. */
+  from_user_id?: string
   id: string
   timestamp: string
   type: string
@@ -64,12 +67,37 @@ export interface WaWebhook {
       field?: string
       value?: {
         metadata?: { phone_number_id?: string }
-        contacts?: { wa_id?: string; profile?: { name?: string } }[]
+        contacts?: { wa_id?: string; user_id?: string; profile?: { name?: string; username?: string } }[]
         messages?: WaMessage[]
         statuses?: WaStatus[]
       }
     }[]
   }[]
+}
+
+/** Phone numbers come as digits only; business-scoped ids start with a country code and a dot. */
+const isPhoneId = (sourceId: string) => /^\d+$/.test(sourceId)
+
+/**
+ * Which identity a message belongs to. Customers are keyed by phone number, as before usernames,
+ * unless they're already known by their business-scoped id (they first wrote without a number).
+ */
+async function senderSourceId(inbox: InboxRow, message: WaMessage) {
+  const userId = message.from_user_id
+  if (userId && message.from) {
+    const [known] = await db
+      .select({ id: schema.contactIdentities.id })
+      .from(schema.contactIdentities)
+      .where(and(eq(schema.contactIdentities.inboxId, inbox.id), eq(schema.contactIdentities.sourceId, userId)))
+      .limit(1)
+    if (known) return userId
+  }
+  return message.from ?? userId ?? null
+}
+
+/** Records the customer's other id too, so their next message finds them with either one. */
+async function linkIdentity(inbox: InboxRow, contactId: string, sourceId: string) {
+  await db.insert(schema.contactIdentities).values({ workspaceId: inbox.workspaceId, contactId, inboxId: inbox.id, sourceId }).onConflictDoNothing()
 }
 
 async function downloadMedia(token: string, mediaId: string) {
@@ -122,9 +150,13 @@ export async function handleWhatsAppWebhook(inbox: InboxRow, payload: WaWebhook)
       const value = change.value
       if (!value || change.field !== "messages") continue
       if (value.metadata?.phone_number_id && config.phoneNumberId && value.metadata.phone_number_id !== config.phoneNumberId) continue
-      const names = new Map((value.contacts ?? []).map((contact) => [contact.wa_id, contact.profile?.name]))
+      const profileOf = (message: WaMessage) =>
+        (value.contacts ?? []).find((contact) => (message.from && contact.wa_id === message.from) || (message.from_user_id && contact.user_id === message.from_user_id))?.profile
 
       for (const message of value.messages ?? []) {
+        const sourceId = await senderSourceId(inbox, message)
+        if (!sourceId) continue
+        const profile = profileOf(message)
         const { body, attributes } = describe(message)
         const media = message.image ?? message.video ?? message.audio ?? message.document ?? message.sticker
         const attachments = []
@@ -141,11 +173,11 @@ export async function handleWhatsAppWebhook(inbox: InboxRow, payload: WaWebhook)
           }
         }
         if (message.context?.id) attributes.replyTo = message.context.id
-        await ingestIncoming({
+        const result = await ingestIncoming({
           workspaceId: inbox.workspaceId,
           inbox,
-          sourceId: message.from,
-          contact: { name: names.get(message.from) ?? null, phone: `+${message.from}` },
+          sourceId,
+          contact: { name: profile?.name || (profile?.username ? `@${profile.username}` : null), phone: message.from ? `+${message.from}` : null },
           body,
           attributes: { whatsappType: message.type, ...attributes },
           externalId: message.id,
@@ -153,6 +185,8 @@ export async function handleWhatsAppWebhook(inbox: InboxRow, payload: WaWebhook)
           mode: "thread",
           at: new Date(Number(message.timestamp) * 1000),
         })
+        const otherId = sourceId === message.from ? message.from_user_id : message.from
+        if (otherId && !result.duplicate) await linkIdentity(inbox, result.contactId, otherId)
       }
 
       for (const status of value.statuses ?? []) {
@@ -188,10 +222,12 @@ export async function sendWhatsApp(context: OutgoingContext) {
   const to = context.sourceId
   if (!to) throw new DeliveryError("This customer has no WhatsApp number on file.")
   const token = secrets.accessToken
+  // Customers who only ever wrote with a username are reached by their business-scoped id.
+  const recipient = isPhoneId(to) ? { to } : { recipient: to }
   const send = (payload: Record<string, unknown>) =>
     graph<{ messages?: { id: string }[] }>(`${config.phoneNumberId}/messages`, {
       token,
-      body: { messaging_product: "whatsapp", recipient_type: "individual", to, ...payload },
+      body: { messaging_product: "whatsapp", recipient_type: "individual", ...recipient, ...payload },
     })
 
   const template = message.attributes.template as { name: string; language: string; params: string[] } | undefined

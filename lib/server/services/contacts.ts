@@ -48,6 +48,12 @@ function visibleConversations(viewer: Viewer, visible: string[]): SQL | undefine
   return visible.length ? inArray(schema.conversations.inboxId, visible) : sql`false`
 }
 
+type IdentityRow = { inboxId: string; channel: string; sourceId: string }
+
+/** A WhatsApp business-scoped id ("KE.1349…") saved alongside the customer's number in the same inbox. */
+const linkedWhatsAppId = (identity: IdentityRow, all: IdentityRow[]) =>
+  identity.channel === "whatsapp" && !/^\d+$/.test(identity.sourceId) && all.some((other) => other !== identity && other.inboxId === identity.inboxId)
+
 export async function contactDetail(viewer: Viewer, visible: string[], contactId: string): Promise<ContactDetailDTO> {
   const contact = await findContact(viewer.workspace.id, contactId)
   await assertCanSee(viewer, visible, contact.id)
@@ -107,12 +113,12 @@ export async function contactDetail(viewer: Viewer, visible: string[], contactId
 
   return {
     contact: contactDTO(contact),
-    channels: identities.map((identity) => ({
+    channels: identities.filter((identity) => !linkedWhatsAppId(identity, identities)).map((identity) => ({
       inboxId: identity.inboxId,
       inboxName: identity.inboxName,
       channel: identity.channel,
-      // Widget visitor ids and Meta page-scoped ids mean nothing to people; emails and phones do.
-      handle: identity.channel === "email" || identity.channel === "whatsapp" ? identity.sourceId : null,
+      // Widget visitor ids and Meta's scoped ids mean nothing to people; emails and phone numbers do.
+      handle: identity.channel === "email" || (identity.channel === "whatsapp" && /^\d+$/.test(identity.sourceId)) ? identity.sourceId : null,
       // Signed-in website visitors whose site vouched for them are keyed "user:<their id>".
       verified: identity.channel === "widget" && identity.sourceId.startsWith("user:"),
     })),
@@ -165,6 +171,7 @@ export async function updateContact(viewer: Viewer, visible: string[], contactId
   await assertCanSee(viewer, visible, contact.id)
   const changes: Partial<ContactRow> = {}
   if (patch.name !== undefined) changes.name = patch.name.trim().slice(0, 120)
+  // Unlike creating, an address another customer has is allowed: the profiles then offer to merge.
   if (patch.email !== undefined) changes.email = patch.email ? patch.email.trim().toLowerCase() : null
   if (patch.phone !== undefined) changes.phone = patch.phone ? patch.phone.replace(/[^\d+]/g, "").slice(0, 20) || null : null
   if (patch.identifier !== undefined) {
