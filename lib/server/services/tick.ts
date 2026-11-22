@@ -149,7 +149,7 @@ async function autoResolve(workspaceId: string) {
     .limit(50)
   for (const { conversation, inbox } of stale) {
     try {
-      if (settings.message.trim() && replyWindow(conversation, inbox.channel, inbox.config).open) {
+      if (settings.message.trim() && replyWindow(conversation, inbox.channel, inbox.config, "automatic").open) {
         await postMessage({ workspaceId, conversationId: conversation.id, actor: system("RelayDesk"), body: settings.message })
       }
       await updateConversation({

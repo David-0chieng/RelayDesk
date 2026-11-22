@@ -685,7 +685,7 @@ export async function postMessage(input: PostMessageInput): Promise<MessageDTO> 
     const isNote = Boolean(input.note)
 
     if (!isNote) {
-      const window = replyWindow(conversation, inbox.channel, inbox.config)
+      const window = replyWindow(conversation, inbox.channel, inbox.config, input.actor.kind === "user" ? "person" : "automatic")
       if (!window.open && !(input.template && window.templatesAllowed)) throw badRequest(window.reason ?? "This customer can't receive replies right now.")
       if (input.template && inbox.channel !== "whatsapp") throw badRequest("Templates are only for WhatsApp.")
     }

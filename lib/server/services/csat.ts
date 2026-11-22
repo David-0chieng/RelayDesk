@@ -30,7 +30,7 @@ export async function sendCsatSurvey(conversationId: string) {
     const [inbox] = await tx.select().from(schema.inboxes).where(eq(schema.inboxes.id, conversation.inboxId))
     const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, conversation.contactId))
     if (!inbox || !contact || contact.blocked) return
-    if (!replyWindow(conversation, inbox.channel, inbox.config).open) return
+    if (!replyWindow(conversation, inbox.channel, inbox.config, "automatic").open) return
     const workspace = await loadWorkspace(conversation.workspaceId, tx)
     if (!workspace.settings.csat.enabled) return
 

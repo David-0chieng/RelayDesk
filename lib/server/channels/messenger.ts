@@ -174,8 +174,8 @@ export async function sendMessaging(
   send: (message: Record<string, unknown>, tagged: boolean) => Promise<{ message_id?: string }>
 ) {
   const { message, files, conversation, inbox } = context
-  // Past 24 hours, Messenger/Instagram only accept replies tagged HUMAN_AGENT (if the app has that permission).
-  const window = replyWindow(conversation, inbox.channel, inbox.config)
+  // Past 24 hours, Messenger/Instagram only accept replies a person wrote, tagged HUMAN_AGENT (if the app has that permission).
+  const window = replyWindow(conversation, inbox.channel, inbox.config, message.senderType === "user" ? "person" : "automatic")
   if (!window.open) throw new DeliveryError(window.reason ?? "This customer can't receive replies right now.")
   const tagged = Boolean(conversation.lastIncomingAt && Date.now() - conversation.lastIncomingAt.getTime() > 24 * 3_600_000)
 

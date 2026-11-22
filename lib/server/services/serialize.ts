@@ -111,11 +111,21 @@ const WINDOW_HOURS: Partial<Record<Channel, number>> = { whatsapp: 24, messenger
 /** Messenger and Instagram allow agent replies for 7 days with the HUMAN_AGENT tag. */
 const HUMAN_AGENT_DAYS = 7
 
-export function replyWindow(conversation: Pick<ConversationRow, "lastIncomingAt">, channel: Channel, inboxConfig: Record<string, unknown> = {}): ReplyWindow {
+/**
+ * Whether the channel still takes messages in this conversation. Messenger and Instagram allow 7 days
+ * with Meta's human agent tag, but only for messages a person writes; automatic ones get 24 hours.
+ */
+export function replyWindow(
+  conversation: Pick<ConversationRow, "lastIncomingAt">,
+  channel: Channel,
+  inboxConfig: Record<string, unknown> = {},
+  sender: "person" | "automatic" = "person"
+): ReplyWindow {
   const hours = WINDOW_HOURS[channel]
   if (!hours) return { open: true, endsAt: null, reason: null, templatesAllowed: false }
   const last = conversation.lastIncomingAt?.getTime()
-  const humanAgent = channel !== "whatsapp" && inboxConfig.humanAgentTag === true
+  const tagAllowed = channel !== "whatsapp" && inboxConfig.humanAgentTag === true
+  const humanAgent = tagAllowed && sender === "person"
   const windowMs = (humanAgent ? HUMAN_AGENT_DAYS * 24 : hours) * 3_600_000
   const endsAt = last ? new Date(last + windowMs) : null
   const open = Boolean(endsAt && endsAt.getTime() > Date.now())
@@ -127,7 +137,9 @@ export function replyWindow(conversation: Pick<ConversationRow, "lastIncomingAt"
       ? null
       : channel === "whatsapp"
         ? "It's been more than 24 hours since the customer's last message, so WhatsApp only allows an approved template now."
-        : `It's been more than ${humanAgent ? "7 days" : "24 hours"} since the customer's last message, so ${label} won't deliver a reply until they write again.`,
+        : tagAllowed && !humanAgent
+          ? "It's been more than 24 hours since the customer's last message, and after that Meta only accepts replies written by a person."
+          : `It's been more than ${humanAgent ? "7 days" : "24 hours"} since the customer's last message, so ${label} won't deliver a reply until they write again.`,
     templatesAllowed: channel === "whatsapp",
   }
 }
