@@ -10,6 +10,9 @@ export function fillVariables(text: string, values: Record<string, string | null
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
+/** Customers without a name are shown by their email or phone, or as "Visitor"; none of those is a name to greet them by. */
+const knownName = ({ name, email, phone }: { name: string; email: string | null; phone: string | null }) => (name === (email || phone || "Visitor") ? "" : name.trim())
+
 /** The values variables are filled with, for one conversation and the person replying. */
 export function variablesFor(input: {
   contact: { name: string; email: string | null; phone: string | null }
@@ -17,10 +20,11 @@ export function variablesFor(input: {
   conversationNumber: number
   inboxName: string
 }): Record<string, string | null> {
+  const name = knownName(input.contact)
   return {
-    "contact.name": input.contact.name,
-    "contact.first_name": firstName(input.contact.name),
-    "contact.last_name": input.contact.name.trim().split(/\s+/).slice(1).join(" "),
+    "contact.name": name,
+    "contact.first_name": firstName(name),
+    "contact.last_name": name.split(/\s+/).slice(1).join(" "),
     "contact.email": input.contact.email,
     "contact.phone": input.contact.phone,
     "agent.name": input.agent.name,
