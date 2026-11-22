@@ -90,7 +90,7 @@ Paste the snippet before `</body>` on every page:
 <script src="https://YOUR-RELAYDESK-DOMAIN/widget.js" data-relaydesk="WIDGET_KEY" defer></script>
 ```
 
-Optional: set `window.RelayDeskSettings = { user: { name, email } }` before the tag to fill in the pre-chat form, and call `window.RelayDesk.open()` from your own buttons (calls made before the chat has loaded open it once it's ready). Restrict which sites may load the chat with the inbox's "Allowed websites" setting. The loader works under a strict Content Security Policy: it styles itself with a constructed stylesheet, so `'unsafe-inline'` isn't needed. Step-by-step guides for WordPress, Shopify, Webflow, Wix, Squarespace, Google Tag Manager, Next.js and single-page apps are in the docs at `/docs/chat/install`.
+Optional: set `window.RelayDeskSettings = { user: { name, email } }` before the tag to fill in the pre-chat form, and call `window.RelayDesk.open()` from your own buttons (calls made before the chat has loaded open it once it's ready). Restrict which sites may load the chat with the inbox's "Allowed websites" setting. The loader works under a strict Content Security Policy: it styles itself with a constructed stylesheet, so `'unsafe-inline'` isn't needed. Step-by-step guides for WordPress, Shopify, Webflow, Wix, Squarespace, Google Tag Manager, Next.js, React, Vue and single-page apps are in the docs under `/docs/chat`.
 
 **Signed-in customers (identity verification).** Turn on **Verify signed-in visitors** in the inbox's settings and copy its identity key to your server. For each signed-in user, your server computes `HMAC-SHA256(user id)` with that key (hex), and the page passes it along:
 
@@ -144,7 +144,9 @@ Admins can import a CSV file from **Customers → Import** (up to 10,000 rows or
 
 ## API and webhooks
 
-Developer docs are built in at **`/docs`** (source in [`app/docs`](app/docs)): a quickstart, install guides for the website chat, the JavaScript API, identity verification, the REST API reference and webhook guides. Every example uses this deployment's `APP_URL`, and an index for AI assistants is at `/llms.txt`.
+The docs are built in at **`/docs`**: guides for your team, install guides and the JavaScript API for the website chat, the REST API reference, webhooks and a cookbook. The pages are Markdown files in [`content/docs`](content/docs) ([`content/README.md`](content/README.md) explains the format). The endpoint and webhook event pages, `/openapi.json` (OpenAPI 3.1) and every API example are generated from one description of the API in [`lib/docs/api/spec.ts`](lib/docs/api/spec.ts), so they can't disagree. Each endpoint page has a **Try it** console that sends real requests with a key pasted into the browser tab, and examples in cURL, Python, JavaScript, PHP, Go, Java and Ruby. Every example uses this deployment's `APP_URL`.
+
+For AI tools, every page has a **Copy page** menu and a Markdown copy at its address plus `.md` (e.g. `/docs/quickstart.md`, also served for `Accept: text/markdown`), with an index at `/llms.txt` and every page in one file at `/llms-full.txt`. Answers to "Was this page helpful?" are stored in the `docs_feedback` table.
 
 Create an API key in **Settings → API & webhooks** and send it as `Authorization: Bearer rdk_…` to `https://YOUR-DOMAIN/api/v1`. In short: read the workspace, list, read, start and update conversations (status, assignee, team, priority, labels), read and post messages or private notes, and list, find, create, update and delete customers (including their `identifier`, your own ID for them, which must be unique).
 
@@ -174,7 +176,8 @@ Write articles in **Help center** (admins only) and turn it on. It's published a
 | `app/api/app` | Dashboard API (session cookie) |
 | `app/api/v1` | Public REST API (API keys) |
 | `app/api/webhooks` | Incoming Meta and email webhooks |
-| `app/docs`, `components/docs`, `lib/docs` | Developer docs at `/docs` (pages, components, code samples) |
+| `content/docs` | The docs pages, in Markdown |
+| `app/docs`, `components/docs`, `lib/docs` | The docs site at `/docs`: Markdown rendering, navigation, search, the API description and the generated reference |
 | `lib/server` | Database schema, services, channel adapters, auth, realtime |
 | `public/widget.js` | The website chat loader |
 
@@ -186,7 +189,7 @@ The hero images in [`public/screenshots/`](public/screenshots) are 2× captures 
 - The demo accounts are on by default. Set `DEMO_ACCOUNTS=off` if this deployment is only for your own team.
 - There are no Privacy or Terms pages yet. Meta requires a privacy policy URL for app review; add the pages and link them from the footer.
 - Send a test from every channel you connect, and from **Settings → API & webhooks → Send test** for each webhook.
-- The docs' [changelog](app/docs/changelog/page.tsx) promises that a replaced API version keeps working for at least 12 months. Change it if that's not your policy.
+- The docs' [versioning page](content/docs/api/versioning.md) doesn't say how long an old API version keeps working after a new one ships. Add your policy there before you publish a second version.
 
 ## Credits
 
