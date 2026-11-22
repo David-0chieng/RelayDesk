@@ -18,20 +18,22 @@ const ids = {
   message3: "107267ef-55a9-4ddf-a83b-a0d8671d80a8",
   file: "e2b7c9d4-6a1f-4e3b-9d8c-5f0a2b7e1c93",
   delivery: "d1f3b5a7-9c2e-4b6d-8f0a-3e5c7b9d1f24",
+  startedConversation: "3b7f1c9e-5d2a-4e8b-9f61-0c4a7e2d9b58",
+  nadia: "c3a95e17-4b2d-4f86-9e0a-7d1b5c8f2a64",
 }
 
 export const EXAMPLE_IDS = ids
 
 export const exampleWorkspace = {
   workspace: { id: ids.workspace, name: "Mlima Coffee", timezone: "Africa/Nairobi" },
-  apiKey: { id: ids.key, name: "Order sync", permissions: { conversations: "write", contacts: "read" }, expiresAt: "2027-02-19T09:32:03.736Z" },
+  apiKey: { id: ids.key, name: "Order sync", permissions: { contacts: "read", conversations: "write" }, expiresAt: "2027-02-19T09:32:03.736Z" },
   inboxes: [
     { id: ids.webInbox, name: "Website chat", channel: "widget", enabled: true },
     { id: ids.emailInbox, name: "Support email", channel: "email", enabled: true },
   ],
   teammates: [
-    { id: ids.wanjiru, name: "Wanjiru Kamau", email: "wanjiru@mlimacoffee.co.ke", role: "admin", availability: "online" },
     { id: ids.baraka, name: "Baraka Otieno", email: "baraka@mlimacoffee.co.ke", role: "agent", availability: "busy" },
+    { id: ids.wanjiru, name: "Wanjiru Kamau", email: "wanjiru@mlimacoffee.co.ke", role: "admin", availability: "online" },
   ],
   teams: [{ id: ids.billing, name: "Billing" }],
   labels: [
@@ -81,6 +83,40 @@ export const exampleConversation = {
 
 export const exampleConversationList = { items: [exampleConversationSummary], total: 17, page: 1, pageSize: 25 }
 
+/** An email conversation started with an API key (POST /conversations): open, unassigned, already replied to. */
+export const exampleStartedConversation = {
+  id: ids.startedConversation,
+  number: 43,
+  status: "open",
+  priority: "none",
+  subject: "Your order KE-1042",
+  inboxId: ids.emailInbox,
+  channel: "email",
+  contact: contactSummary,
+  assigneeId: null,
+  teamId: null,
+  labelIds: [],
+  unreadCount: 0,
+  muted: false,
+  lastMessageAt: "2026-11-21T09:40:12.384Z",
+  lastMessagePreview: "Hi Amina, your order is packed and leaves our roastery tomorrow.",
+  waitingSince: null,
+  snoozedUntil: null,
+  slaDueAt: null,
+  createdAt: "2026-11-21T09:40:12.311Z",
+  contactSourceId: "amina@example.com",
+  identityStatus: null,
+  firstReplyAt: "2026-11-21T09:40:12.311Z",
+  resolvedAt: null,
+  firstResponseDueAt: null,
+  nextResponseDueAt: null,
+  resolutionDueAt: null,
+  slaPolicyId: null,
+  meta: { outbound: true },
+  replyWindow: { open: true, endsAt: null, reason: null, templatesAllowed: false },
+  csat: null,
+}
+
 export const exampleMessage = {
   id: ids.message2,
   conversationId: ids.conversation,
@@ -90,7 +126,7 @@ export const exampleMessage = {
   body: "Yes, Friday works. I've moved your delivery to Friday morning.",
   html: null,
   attributes: {},
-  status: "delivered",
+  status: "sent",
   error: null,
   attachments: [],
   createdAt: "2026-11-21T08:24:12.518Z",
@@ -115,7 +151,7 @@ export const exampleMessages = {
           fileName: "order-KE-1042.pdf",
           contentType: "application/pdf",
           size: 48213,
-          url: `https://YOUR-RELAYDESK/api/files/${ids.file}?sig=Zk3x…`,
+          url: `https://relaydesk.example.com/api/files/${ids.file}?sig=Zk3xQ0h8W1pRt7mN2vYc5sLd9aJe4uBo`,
         },
       ],
       createdAt: "2026-11-21T08:19:39.046Z",
@@ -157,6 +193,22 @@ export const exampleContact = {
 
 export const exampleContactListItem = { ...exampleContact, conversationCount: 6, openCount: 1 }
 
+/** A customer added with POST /contacts, before they've written to you. */
+export const exampleNewContact = {
+  id: ids.nadia,
+  name: "Nadia Odera",
+  email: "nadia.odera@example.com",
+  phone: "+254722118095",
+  identifier: "5307",
+  company: "Savanna Co-working",
+  location: "",
+  avatarUrl: null,
+  customAttributes: { plan: "retail" },
+  blocked: false,
+  createdAt: "2026-11-21T09:32:04.357Z",
+  lastActivityAt: null,
+}
+
 export const exampleContactList = { items: [exampleContactListItem], total: 1227, page: 1, pageSize: 25 }
 
 export const exampleContactDetail = {
@@ -197,35 +249,36 @@ export function webhookEnvelope(event: string, data: Record<string, unknown>) {
   return { id: ids.delivery, event, workspaceId: ids.workspace, createdAt: "2026-11-21T08:19:39.210Z", data }
 }
 
+/** `data` as delivered: it's stored as jsonb, so its keys arrive shortest first. */
 export const exampleEvents: Record<string, Record<string, unknown>> = {
-  conversation_created: { conversationId: ids.conversation, conversationNumber: 42, inboxId: ids.webInbox, contactId: ids.amina },
+  conversation_created: { inboxId: ids.webInbox, contactId: ids.amina, conversationId: ids.conversation, conversationNumber: 42 },
   message_created: {
+    body: "Can I change the delivery day to Friday?",
+    type: "incoming",
+    messageId: ids.message1,
     conversationId: ids.conversation,
     conversationNumber: 42,
-    messageId: ids.message1,
-    type: "incoming",
-    body: "Can I change the delivery day to Friday?",
   },
   message_created_reply: {
+    body: "Yes, Friday works. I've moved your delivery to Friday morning.",
+    type: "outgoing",
+    senderId: ids.wanjiru,
+    messageId: ids.message2,
     conversationId: ids.conversation,
     conversationNumber: 42,
-    messageId: ids.message2,
-    type: "outgoing",
-    body: "Yes, Friday works. I've moved your delivery to Friday morning.",
-    senderId: ids.wanjiru,
   },
-  conversation_updated: { conversationId: ids.conversation, conversationNumber: 42, changes: ["assigneeId", "labels"] },
-  conversation_resolved: { conversationId: ids.conversation, conversationNumber: 42, changes: ["status"] },
-  contact_created: { contactId: ids.amina, name: "Amina Hassan", email: "amina@example.com", phone: "+254712345678", company: "", identifier: "4821" },
+  conversation_updated: { changes: ["priority", "assigneeId"], conversationId: ids.conversation, conversationNumber: 42 },
+  conversation_resolved: { changes: ["status"], conversationId: ids.conversation, conversationNumber: 42 },
+  contact_created: { name: "Amina Hassan", email: "amina@example.com", phone: "+254712345678", company: "", contactId: ids.amina, identifier: "4821" },
   contact_updated: {
-    contactId: ids.amina,
     name: "Amina Hassan",
     email: "amina@example.com",
     phone: "+254712345678",
-    company: "Kahawa Roasters",
-    identifier: "4821",
     changed: ["company"],
+    company: "Kahawa Roasters",
+    contactId: ids.amina,
+    identifier: "4821",
   },
-  csat_submitted: { conversationId: ids.conversation, conversationNumber: 42, rating: 5, comment: "Quick and friendly, thank you!" },
+  csat_submitted: { rating: 5, comment: "Quick and friendly, thank you!", conversationId: ids.conversation, conversationNumber: 42 },
   ping: { message: "This is a test event from RelayDesk settings." },
 }
