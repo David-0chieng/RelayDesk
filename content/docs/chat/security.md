@@ -80,10 +80,10 @@ Visitors can attach files once they've sent their first message, up to five per 
 
 - images: PNG, JPEG, GIF and WebP;
 - PDFs, plain text and CSV files;
-- Word and Excel documents;
-- audio (MP3, M4A, Ogg, WebM and AAC) and video (MP4, QuickTime and WebM).
+- Word, Excel and PowerPoint documents;
+- audio (MP3, M4A, AAC, Ogg, WebM and WAV) and video (MP4, QuickTime and WebM).
 
-A file over 4 MB is refused before it uploads, with "Too large (4 MB max)", and other types with "You can send images, PDFs, Office documents, audio and short videos." Files are served from links that can't be guessed, with a policy that stops them running scripts on your RelayDesk address. Anyone who has a file's link can open it, so treat links like the files themselves.
+The file picker offers only these. A file over 4 MB is refused before it uploads, with "Too large (4 MB max)", and a pasted file of another type with "You can send images, PDFs, text and CSV files, Word, Excel and PowerPoint documents, audio, and MP4, MOV or WebM videos." Files are served from links that can't be guessed, with a policy that stops them running scripts on your RelayDesk address. Anyone who has a file's link can open it, so treat links like the files themselves.
 
 ## The chat and your page {#isolation}
 

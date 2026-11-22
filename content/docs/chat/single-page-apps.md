@@ -30,9 +30,7 @@ window.RelayDesk.boot()
 ```
 
 - `identify()` switches the chat to the signed-in user's own conversation and history, even while it's open. The `hash` is what makes that safe: your server signs the user's ID with the inbox's identity key. See [Identity verification](/docs/chat/identity-verification).
-- `shutdown()` removes the chat from the page and deletes the visitor token from this browser. `boot()` puts the chat back for a new visitor.
-- If your page set `RelayDeskSettings.user` when it loaded, `boot()` would use that user again. Call `boot({ user: null })` instead.
-- On a phone, call `RelayDesk.close()` before `shutdown()` if the chat might be open. Otherwise the page can stay unable to scroll until it reloads.
+- `shutdown()` closes the chat if it's open, removes it from the page, and forgets the visitor: their token in this browser, and the signed-in user, even one set in `RelayDeskSettings.user`. `boot()` puts the chat back for the next visitor, as a guest.
 
 In React, a small hook keeps the chat in step with your app's user. Call `useRelayDeskUser(user)` once near the top of your app, and `resetRelayDesk()` from your sign-out handler:
 
@@ -94,7 +92,7 @@ function updateChat(path) {
 }
 ```
 
-Closing the chat before hiding it matters on phones, where an open chat stops the page scrolling. A CSS rule works even before the chat has loaded. Setting the `hidden` attribute on `#relaydesk-chat` doesn't hide it: the chat's own styles override it.
+Closing the chat before hiding it matters on phones, where an open chat stops the page scrolling. A CSS rule works even before the chat has loaded. Setting the `hidden` attribute on `#relaydesk-chat` works too, but only once the chat is on the page.
 
 ## Removing the chat {#removing}
 

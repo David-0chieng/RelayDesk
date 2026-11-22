@@ -92,10 +92,7 @@ Stops calling a handler you added with `on()`. Pass the same function you passed
 
 Removes the chat from the page and deletes this browser's visitor token, so whoever uses the browser next starts a new conversation. Call it when someone signs out. The conversation itself stays in RelayDesk.
 
-Handlers you added with `on()` stay attached, ready for [`boot()`](#boot). `shutdown()` doesn't fire `close`.
-
-> [!WARNING]
-> On a phone, calling `shutdown()` while the chat is open leaves the page unable to scroll until it reloads. Call `RelayDesk.close()` first if the chat might be open.
+If the chat is open, `shutdown()` closes it first: `close` fires, and on a phone the page can scroll again. If the visitor had unread replies, `unread` fires with `0`, so a badge of your own clears. Handlers you added with `on()` stay attached, ready for [`boot()`](#boot).
 
 ### `RelayDesk.boot(settings)` {#boot}
 
@@ -107,7 +104,7 @@ window.RelayDesk.shutdown()
 window.RelayDesk.boot()
 ```
 
-If your page put the signed-in user in `RelayDeskSettings.user`, `boot()` uses that user again. Pass `boot({ user: null })` to start without them, or `boot({ user: nextUser })` for the next person.
+`shutdown()` forgets the signed-in user too, even one your page put in `RelayDeskSettings.user`, so `boot()` starts the next visitor as a guest. To sign the next person in, pass them: `boot({ user: nextUser })`.
 
 ## Events {#events}
 

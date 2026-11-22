@@ -35,7 +35,7 @@ A speed or caching plugin is delaying scripts until the visitor interacts, as WP
 The script ran without a widget key. Copy the whole snippet again from **Settings → Inboxes → Website chat**: the key is the `data-relaydesk` attribute. If your site or tool rewrites script tags and drops attributes it doesn't know, pass the key in `RelayDeskSettings.token` instead, as in the [Google Tag Manager](/docs/chat/platforms/google-tag-manager) version of the snippet.
 :::
 
-:::accordion `RelayDesk: the chat widget couldn't load (status 404). Check the widget key.`
+:::accordion `RelayDesk: the chat widget couldn't load (status 404). Check the widget key, and that its inbox is turned on.`
 RelayDesk doesn't know the key, or the inbox isn't taking chats. One of these:
 
 - **The key is wrong.** It's mistyped, or copied from another workspace or from an inbox that's been deleted. Copy the snippet again.
@@ -43,11 +43,15 @@ RelayDesk doesn't know the key, or the inbox isn't taking chats. One of these:
 - **The script isn't loaded from RelayDesk.** If `widget.js` was copied to your own server, or bundled into another file by a build tool or speed plugin, it asks your server instead of RelayDesk. Load it from `{{WIDGET_URL}}`.
 :::
 
-:::accordion `RelayDesk: the chat widget couldn't load (Failed to fetch). Check the widget key.`
-The words in brackets depend on the browser, and the key is usually fine: the browser couldn't reach RelayDesk at all. Look for an error right above it:
+:::accordion `RelayDesk: the chat widget couldn't load (Failed to fetch). Check that {{BASE_URL}} can be reached from this page…`
+The words in brackets depend on the browser: it couldn't reach RelayDesk at all. Look for an error right above it:
 
 - "Connecting to … violates the following Content Security Policy directive": add your RelayDesk address to `connect-src`.
 - Nothing else: an ad or privacy blocker, a company firewall or a network problem is in the way. Check you can open `{{WIDGET_URL}}` in the same browser.
+:::
+
+:::accordion `RelayDesk: the chat widget couldn't load (status 503). RelayDesk answered with an error; try again in a moment.`
+RelayDesk was reached but couldn't answer, usually while it's restarting or being deployed. The chat appears on the next page load once it's back. If it keeps happening on a self-hosted install, check the server's logs.
 :::
 
 :::accordion The button appears, but the chat window stays empty
@@ -77,7 +81,7 @@ The chat limits how fast visitors can act: 20 messages a minute per visitor, and
 
 :::accordion A file won't send
 - "Too large (4 MB max)": files can be up to 4 MB each.
-- "You can send images, PDFs, Office documents, audio and short videos.": the file type isn't accepted. See [Attachments](/docs/chat/security#attachments) for the full list.
+- "You can send images, PDFs, text and CSV files, Word, Excel and PowerPoint documents, audio, and MP4, MOV or WebM videos.": the file type isn't accepted. See [Attachments](/docs/chat/security#attachments) for the full list.
 - No paperclip: visitors can attach files once they've sent their first message, up to five at a time.
 :::
 
@@ -136,8 +140,4 @@ The button's color and position can take up to a minute to reach your site, and 
 
 :::accordion The chat button covers something, or there are two chat buttons
 Another chat tool, or a cookie banner, may be using the same corner. Remove the other tool, set **Position** to **Bottom left**, or hide the button with `hideLauncher` and open the chat from your own (see [Use your own button](/docs/chat/customize#your-own-button)). The chat sits above almost everything else on the page.
-:::
-
-:::accordion The page won't scroll after the chat was closed on a phone
-On small screens the chat stops the page behind it from scrolling while it's open. If your code calls `RelayDesk.shutdown()` while the chat is open, the page stays that way until it reloads. Call `RelayDesk.close()` before `shutdown()`.
 :::
