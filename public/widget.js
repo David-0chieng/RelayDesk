@@ -7,7 +7,8 @@
  * Signed-in users (identity verification): user: { id, name, email, hash }, where hash is
  * HMAC-SHA256(id) with the inbox's identity key, worked out on your server.
  * API: RelayDesk.open(), .close(), .toggle(), .identify({ id, name, email, hash }),
- *      .on("open" | "close" | "unread", fn), .shutdown() (on sign-out), .boot(settings) (after shutdown)
+ *      .on("open" | "close" | "unread", fn), .shutdown() (on sign-out), .boot(settings) (after shutdown;
+ *      with no user, the chat starts as a guest)
  * Docs: /docs/chat/javascript-api on your RelayDesk domain.
  */
 ;(function () {
@@ -94,6 +95,7 @@
 
   var CSS = [
     ":host{all:initial}",
+    ":host([hidden]){display:none!important}",
     "*{box-sizing:border-box}",
     ".launcher{position:fixed;bottom:20px;right:20px;width:56px;height:56px;border-radius:50%;border:0;padding:0;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--rd-color);color:var(--rd-text);box-shadow:0 4px 14px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.12);z-index:2147483000;transition:transform .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent}",
     ".launcher:hover{transform:scale(1.06);box-shadow:0 6px 20px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.12)}",
@@ -195,10 +197,6 @@
         open()
       }
     })
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && state.open) close()
-    })
-
     els = { mount: mount, root: root, frame: frame, preview: preview, launcher: launcher, badge: launcher.querySelector(".badge") }
     document.body.appendChild(mount)
   }
@@ -317,6 +315,10 @@
     el.classList.add("show")
   }
 
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && state.open) close()
+  })
+
   window.addEventListener("message", function (event) {
     if (event.origin !== origin || !els.iframe || event.source !== els.iframe.contentWindow) return
     var data = event.data
@@ -365,7 +367,12 @@
         window.dispatchEvent(new CustomEvent("relaydesk:ready"))
       })
       .catch(function (error) {
-        console.warn("RelayDesk: the chat widget couldn't load (" + error.message + "). Check the widget key.")
+        var why = /status 404/.test(error.message)
+          ? "Check the widget key, and that its inbox is turned on."
+          : /status \d+/.test(error.message)
+            ? "RelayDesk answered with an error; try again in a moment."
+            : "Check that " + origin + " can be reached from this page, and that your Content-Security-Policy allows it."
+        console.warn("RelayDesk: the chat widget couldn't load (" + error.message + "). " + why)
       })
   }
 
@@ -388,6 +395,8 @@
     },
     /** Forget this visitor, e.g. when someone signs out of your site. */
     shutdown: function () {
+      // Closing first gives the page its scrolling back on phones and tells "close" listeners.
+      close()
       try {
         window.localStorage.removeItem(storageKey)
       } catch {}
@@ -398,7 +407,12 @@
       state.open = false
       state.openWhenReady = false
       state.identity = null
-      state.unread = 0
+      // The person who signed out shouldn't come back with the next boot().
+      settings = Object.assign({}, settings, { user: null })
+      if (state.unread) {
+        state.unread = 0
+        emit("unread", 0)
+      }
     },
     /** Start the chat again after shutdown(), e.g. for the next person to sign in. */
     boot: function (next) {
