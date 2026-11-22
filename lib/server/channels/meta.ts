@@ -56,10 +56,12 @@ export async function graph<T>(
     base?: string
     query?: Record<string, string>
     authInQuery?: boolean
+    /** For the few endpoints Meta documents without a version, like Instagram's refresh_access_token. */
+    unversioned?: boolean
   }
 ): Promise<T> {
   const base = options.base ?? META_GRAPH_URL
-  const url = new URL(`${base}/${META_GRAPH_VERSION}/${path.replace(/^\/+/, "")}`)
+  const url = new URL(`${base}/${options.unversioned ? "" : `${META_GRAPH_VERSION}/`}${path.replace(/^\/+/, "")}`)
   for (const [key, value] of Object.entries(options.query ?? {})) url.searchParams.set(key, value)
   if (options.authInQuery) url.searchParams.set("access_token", options.token)
   const headers: Record<string, string> = options.authInQuery ? {} : { Authorization: `Bearer ${options.token}` }

@@ -230,7 +230,7 @@ async function prepareChannel(channel: Channel, form: Record<string, unknown>, p
     }
   }
 
-  const { verifyInstagram } = await import("../channels/instagram")
+  const { subscribeInstagramAccount, verifyInstagram } = await import("../channels/instagram")
   const accessToken = secret("accessToken")
   if (!accessToken) throw badRequest("Add an Instagram access token.", { accessToken: "Required." })
   let profile: { user_id?: string; id?: string; username?: string }
@@ -239,8 +239,25 @@ async function prepareChannel(channel: Channel, form: Record<string, unknown>, p
   } catch (error) {
     throw badRequest(`Instagram didn't accept this token: ${error instanceof Error ? error.message : "unknown error"}`, { accessToken: "Check the token." })
   }
+  const igUserId = profile.user_id ?? profile.id ?? ""
+  // The same as the account's "Webhook Subscription" switch in the App Dashboard, which stays the fallback.
+  if (igUserId) {
+    await subscribeInstagramAccount(igUserId, accessToken).catch((error) =>
+      console.warn(`[instagram] couldn't subscribe @${profile.username ?? igUserId} to webhooks:`, error instanceof Error ? error.message : error)
+    )
+  }
+  // A newly pasted token is renewed from the next day on (see refreshInstagramToken).
+  const newToken = accessToken !== str(old.secrets.accessToken, 4000)
+  const now = new Date().toISOString()
   return {
-    config: { igUserId: profile.user_id ?? profile.id ?? "", username: profile.username ?? "", humanAgentTag: bool(form.humanAgentTag, bool(old.config.humanAgentTag, false)) },
+    config: {
+      igUserId,
+      username: profile.username ?? "",
+      humanAgentTag: bool(form.humanAgentTag, bool(old.config.humanAgentTag, false)),
+      tokenRefreshedAt: newToken ? null : (old.config.tokenRefreshedAt ?? null),
+      tokenCheckedAt: newToken ? now : (old.config.tokenCheckedAt ?? now),
+      tokenExpiresAt: newToken ? null : (old.config.tokenExpiresAt ?? null),
+    },
     secrets: { accessToken, appSecret, verifyToken },
   }
 }

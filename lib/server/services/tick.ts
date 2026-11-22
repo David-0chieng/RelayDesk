@@ -65,6 +65,7 @@ async function runTick(workspaceId: string, demo: boolean) {
   await autoResolve(workspaceId)
   // The demo has no real mailbox, and its visitors' chats must never turn into email.
   if (!demo) await syncEmailInboxes(workspaceId)
+  if (!demo) await refreshInstagramTokens(workspaceId)
   await retryDueWebhooks(workspaceId)
   if (!demo) await emailUnseenReplies(workspaceId)
   await pruneApiData(workspaceId)
@@ -184,6 +185,13 @@ async function syncEmailInboxes(workspaceId: string) {
         .where(eq(schema.inboxes.id, inbox.id))
     }
   }
+}
+
+async function refreshInstagramTokens(workspaceId: string) {
+  const inboxes = await db.select().from(schema.inboxes).where(and(eq(schema.inboxes.workspaceId, workspaceId), eq(schema.inboxes.channel, "instagram")))
+  if (!inboxes.length) return
+  const { refreshInstagramToken } = await import("../channels/instagram")
+  for (const inbox of inboxes) await refreshInstagramToken(inbox).catch((error) => console.error("[tick] instagram token:", error))
 }
 
 /** Housekeeping that isn't tied to one workspace (called from the cron job). */
