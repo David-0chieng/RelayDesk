@@ -1,189 +1,381 @@
-import type { Metadata } from "next"
+import "server-only"
 
-/** The docs' table of contents: drives the sidebar, search, and previous/next links. */
-export interface DocsPage {
+import { markdownPages } from "./content"
+import { endpoints, webhookEvents } from "./api/spec"
+import type { HttpMethod } from "./api/types"
+
+/**
+ * The docs' structure, like openrouter.ai/docs: tabs, then sections with icons, then pages and
+ * collapsible groups. It drives the sidebar, breadcrumbs, previous/next links, search and llms.txt.
+ * Page titles come from each page's frontmatter (or the API description), so they're written once.
+ */
+
+type ConfigItem =
+  | string
+  | { href: string; icon?: string; title?: string }
+  | { group: string; icon?: string; href?: string; items: ConfigItem[] }
+  | { endpoints: string }
+  | { events: true }
+
+interface ConfigSection {
   title: string
+  icon: string
+  items: ConfigItem[]
+}
+
+interface ConfigTab {
+  id: string
+  title: string
+  icon: string
   href: string
-  description: string
-  /** Extra words people search for that aren't in the title or description. */
-  keywords?: string
+  sections: ConfigSection[]
 }
 
-export interface DocsSection {
-  title: string
-  pages: DocsPage[]
-}
+const i = (href: string, icon: string) => ({ href, icon })
 
-export const DOCS_NAV: DocsSection[] = [
+const CONFIG: ConfigTab[] = [
   {
-    title: "Get started",
-    pages: [
-      { title: "Overview", href: "/docs", description: "What you can build with RelayDesk: website chat, the REST API and webhooks.", keywords: "introduction home start" },
+    id: "docs",
+    title: "Docs",
+    icon: "book",
+    href: "/docs",
+    sections: [
       {
-        title: "Quickstart",
-        href: "/docs/quickstart",
-        description: "Put chat on your website, make your first API call and receive your first webhook.",
-        keywords: "tutorial first steps getting started hello world",
-      },
-    ],
-  },
-  {
-    title: "Website chat",
-    pages: [
-      {
-        title: "Install the chat",
-        href: "/docs/chat/install",
-        description: "Add the chat to any website: plain HTML, WordPress, Shopify, Webflow, Wix, Squarespace, Google Tag Manager, Next.js, React and Vue.",
-        keywords: "widget snippet embed script tag theme.liquid wpcode gtm nextjs react vue nuxt install setup",
+        title: "Overview",
+        icon: "compass",
+        items: [i("/docs", "home"), i("/docs/quickstart", "rocket"), i("/docs/concepts", "sitemap"), i("/docs/faq", "help-circle")],
       },
       {
-        title: "JavaScript API",
-        href: "/docs/chat/javascript-api",
-        description: "Open and close the chat, pass visitor details and react to unread messages from your own code.",
-        keywords: "RelayDesk.open close toggle identify on off shutdown boot RelayDeskSettings events unread hideLauncher spa single page app",
+        title: "Channels",
+        icon: "antenna",
+        items: [
+          i("/docs/channels", "plug"),
+          i("/docs/channels/website-chat", "message-circle"),
+          i("/docs/channels/email", "mail"),
+          i("/docs/channels/whatsapp", "brand-whatsapp"),
+          i("/docs/channels/messenger", "brand-messenger"),
+          i("/docs/channels/instagram", "brand-instagram"),
+        ],
       },
       {
-        title: "Identity verification",
-        href: "/docs/chat/identity-verification",
-        description: "Let your website vouch for signed-in customers with an HMAC signature, so their chats follow them between devices.",
-        keywords: "hmac user hash signed in login logout secure verified identity key impersonation",
+        title: "Inbox",
+        icon: "inbox",
+        items: [
+          i("/docs/inbox/conversations", "messages"),
+          i("/docs/inbox/replies", "message-reply"),
+          i("/docs/inbox/assignment", "user-check"),
+          i("/docs/inbox/saved-replies", "bookmarks"),
+          i("/docs/inbox/macros", "bolt"),
+          i("/docs/inbox/labels-and-folders", "tags"),
+          i("/docs/inbox/notifications", "bell"),
+          i("/docs/inbox/keyboard-shortcuts", "keyboard"),
+        ],
       },
       {
-        title: "Customize and secure",
-        href: "/docs/chat/customize",
-        description: "Use your own launcher button, share a chat link, restrict which websites can show the chat, and set up a Content Security Policy.",
-        keywords: "custom button launcher colour color position chat link qr allowed websites origins domains csp content security policy nonce",
-      },
-    ],
-  },
-  {
-    title: "REST API",
-    pages: [
-      {
-        title: "Introduction",
-        href: "/docs/api",
-        description: "Base URL, requests and responses, and the conventions every endpoint follows.",
-        keywords: "rest json base url http methods timestamps ids versioning",
-      },
-      {
-        title: "Authentication",
-        href: "/docs/api/authentication",
-        description: "Create API keys, choose their permissions and expiry, roll and revoke them, and keep them safe.",
-        keywords: "api key secret bearer token authorization permissions scopes read write expire expiry rotate roll revoke leak secret scanning rdk_",
-      },
-      {
-        title: "Errors",
-        href: "/docs/api/errors",
-        description: "HTTP status codes, the error object and every error code the API returns.",
-        keywords: "error codes 400 401 403 404 409 422 429 500 validation_failed invalid_api_key insufficient_permissions",
-      },
-      {
-        title: "Rate limits",
-        href: "/docs/api/rate-limits",
-        description: "300 requests a minute per key, the headers that tell you where you stand, and how to back off.",
-        keywords: "429 too many requests throttling retry-after x-ratelimit-limit remaining reset backoff",
-      },
-      {
-        title: "Pagination",
-        href: "/docs/api/pagination",
-        description: "Page through conversations and customers, and load a conversation's messages in batches.",
-        keywords: "page pageSize total hasMore before cursor limit",
-      },
-      {
-        title: "Idempotent requests",
-        href: "/docs/api/idempotency",
-        description: "Retry POST requests safely with an Idempotency-Key header, without doing the same thing twice.",
-        keywords: "idempotency-key retries duplicate double send network error replay idempotent-replayed",
-      },
-      {
-        title: "Request IDs and logs",
-        href: "/docs/api/request-ids",
-        description: "Find any request in your request log by its ID, and what to send us when you need help.",
-        keywords: "request-id debugging logs support troubleshooting",
-      },
-    ],
-  },
-  {
-    title: "API reference",
-    pages: [
-      {
-        title: "Workspace",
-        href: "/docs/api/workspace",
-        description: "Who the key belongs to, plus the inboxes, teammates, teams and labels you'll refer to in other calls.",
-        keywords: "me whoami inboxes teammates agents teams labels",
-      },
-      {
-        title: "Conversations",
-        href: "/docs/api/conversations",
-        description: "List, search, start, read and update conversations: status, assignee, team, priority, labels and snoozing.",
-        keywords: "tickets threads assign resolve close reopen snooze priority labels tags start outgoing email whatsapp template",
-      },
-      {
-        title: "Messages",
-        href: "/docs/api/messages",
-        description: "Read a conversation's messages and reply to the customer or leave an internal note.",
-        keywords: "reply send note private comment attachments",
+        title: "Automation",
+        icon: "route",
+        items: [
+          i("/docs/automation/rules", "route"),
+          i("/docs/automation/sla-policies", "hourglass"),
+          i("/docs/automation/business-hours", "calendar-time"),
+          i("/docs/automation/auto-resolve", "checks"),
+        ],
       },
       {
         title: "Customers",
-        href: "/docs/api/contacts",
-        description: "Create, search, update and delete customer profiles, with your own IDs and custom fields.",
-        keywords: "contacts people users profiles custom attributes fields identifier crm sync delete gdpr",
+        icon: "users",
+        items: [i("/docs/customers", "users"), i("/docs/customers/import-export", "file-import")],
+      },
+      {
+        title: "Insights",
+        icon: "chart-bar",
+        items: [
+          i("/docs/insights/analytics", "chart-bar"),
+          i("/docs/insights/reports", "report-analytics"),
+          i("/docs/insights/satisfaction", "mood-smile"),
+          i("/docs/insights/metrics", "math-function"),
+        ],
+      },
+      {
+        title: "Help center",
+        icon: "book-2",
+        items: [i("/docs/help-center", "book-2"), i("/docs/help-center/articles", "article")],
+      },
+      {
+        title: "Workspace",
+        icon: "settings",
+        items: [
+          i("/docs/workspace/team", "users-group"),
+          i("/docs/workspace/settings", "settings"),
+          i("/docs/workspace/security", "shield-lock"),
+          i("/docs/workspace/privacy", "lock"),
+        ],
+      },
+      {
+        title: "Self-hosting",
+        icon: "server",
+        items: [i("/docs/self-hosting", "cloud-upload"), i("/docs/self-hosting/environment", "variable"), i("/docs/self-hosting/demo", "app-window")],
       },
     ],
   },
   {
-    title: "Webhooks",
-    pages: [
+    id: "api",
+    title: "API Reference",
+    icon: "code",
+    href: "/docs/api",
+    sections: [
       {
-        title: "Receive webhooks",
-        href: "/docs/webhooks",
-        description: "Get a signed HTTP POST when things happen in your workspace, and handle retries and duplicates.",
-        keywords: "callbacks events endpoint notifications retries delivery",
+        title: "API guides",
+        icon: "code",
+        items: [
+          i("/docs/api", "book"),
+          i("/docs/api/authentication", "key"),
+          i("/docs/api/errors", "alert-triangle"),
+          i("/docs/api/rate-limits", "gauge"),
+          i("/docs/api/pagination", "list-numbers"),
+          i("/docs/api/idempotency", "repeat-once"),
+          i("/docs/api/request-ids", "fingerprint"),
+        ],
       },
       {
-        title: "Verify signatures",
-        href: "/docs/webhooks/signatures",
-        description: "Check that a webhook really came from RelayDesk with its HMAC-SHA256 signature.",
-        keywords: "hmac sha256 signature verify secret whsec timestamp replay express flask laravel rails go",
+        title: "Versioning",
+        icon: "git-branch",
+        items: [i("/docs/api/versioning", "git-branch"), i("/docs/changelog", "history")],
       },
       {
-        title: "Event types",
-        href: "/docs/webhooks/events",
-        description: "Every event RelayDesk sends, with an example payload for each.",
-        keywords: "message_created conversation_created conversation_updated conversation_resolved contact_created contact_updated csat_submitted ping payload",
+        title: "Webhooks",
+        icon: "webhook",
+        items: [
+          i("/docs/webhooks", "webhook"),
+          i("/docs/webhooks/signatures", "signature"),
+          { group: "Events", icon: "broadcast", href: "/docs/webhooks/events", items: [{ events: true }] },
+        ],
+      },
+      {
+        title: "API reference",
+        icon: "braces",
+        items: [
+          { group: "Workspace", href: "/docs/api/workspace", items: [{ endpoints: "workspace" }] },
+          { group: "Conversations", href: "/docs/api/conversations", items: [{ endpoints: "conversations" }] },
+          { group: "Messages", href: "/docs/api/messages", items: [{ endpoints: "messages" }] },
+          { group: "Customers", href: "/docs/api/contacts", items: [{ endpoints: "contacts" }] },
+        ],
       },
     ],
   },
   {
-    title: "Resources",
-    pages: [
+    id: "chat",
+    title: "Website Chat",
+    icon: "message-circle",
+    href: "/docs/chat",
+    sections: [
       {
-        title: "Changelog",
-        href: "/docs/changelog",
-        description: "What changed in the API, webhooks and website chat, and how we handle breaking changes.",
-        keywords: "versioning release notes updates deprecation",
+        title: "Get started",
+        icon: "rocket",
+        items: [i("/docs/chat", "message-circle"), i("/docs/chat/install", "download")],
+      },
+      {
+        title: "Platforms",
+        icon: "app-window",
+        items: [
+          i("/docs/chat/platforms/html", "brand-html5"),
+          i("/docs/chat/platforms/wordpress", "brand-wordpress"),
+          i("/docs/chat/platforms/shopify", "shopping-bag"),
+          i("/docs/chat/platforms/webflow", "brand-webflow"),
+          i("/docs/chat/platforms/wix", "brand-wix"),
+          i("/docs/chat/platforms/squarespace", "square"),
+          i("/docs/chat/platforms/google-tag-manager", "brand-google"),
+          i("/docs/chat/platforms/nextjs", "brand-nextjs"),
+          i("/docs/chat/platforms/react", "brand-react"),
+          i("/docs/chat/platforms/vue", "brand-vue"),
+        ],
+      },
+      {
+        title: "Customize",
+        icon: "palette",
+        items: [i("/docs/chat/customize", "palette"), i("/docs/chat/security", "shield")],
+      },
+      {
+        title: "Developers",
+        icon: "terminal-2",
+        items: [
+          i("/docs/chat/javascript-api", "code"),
+          i("/docs/chat/identity-verification", "id-badge-2"),
+          i("/docs/chat/single-page-apps", "app-window"),
+          i("/docs/chat/troubleshooting", "tool"),
+        ],
+      },
+    ],
+  },
+  {
+    id: "cookbook",
+    title: "Cookbook",
+    icon: "chef-hat",
+    href: "/docs/cookbook",
+    sections: [
+      {
+        title: "Recipes",
+        icon: "chef-hat",
+        items: [
+          i("/docs/cookbook", "chef-hat"),
+          i("/docs/cookbook/contact-form", "forms"),
+          i("/docs/cookbook/order-updates", "truck-delivery"),
+          i("/docs/cookbook/sync-customers", "refresh"),
+          i("/docs/cookbook/slack-alerts", "brand-slack"),
+          i("/docs/cookbook/low-ratings", "mood-sad"),
+          i("/docs/cookbook/vip-routing", "crown"),
+          i("/docs/cookbook/nightly-export", "database-export"),
+          i("/docs/cookbook/signed-in-chat", "login"),
+        ],
       },
     ],
   },
 ]
 
-export const DOCS_PAGES: (DocsPage & { section: string })[] = DOCS_NAV.flatMap((section) => section.pages.map((page) => ({ ...page, section: section.title })))
+/* ───────── Resolved navigation (serializable, for the sidebar) ───────── */
 
-export function docsPage(href: string) {
-  const page = DOCS_PAGES.find((item) => item.href === href)
-  if (!page) throw new Error(`${href} isn't in the docs navigation.`)
-  return page
+export interface NavLink {
+  kind: "link"
+  title: string
+  href: string
+  icon?: string
+  method?: HttpMethod
 }
 
-/** The pages before and after this one, in reading order. */
+export interface NavGroup {
+  kind: "group"
+  title: string
+  icon?: string
+  /** The group's own page, if any; listed first inside it. */
+  href?: string
+  items: NavLink[]
+}
+
+export interface NavSection {
+  title: string
+  icon: string
+  items: (NavLink | NavGroup)[]
+}
+
+export interface NavTab {
+  id: string
+  title: string
+  icon: string
+  href: string
+  sections: NavSection[]
+}
+
+/** One page in reading order, with where it sits. */
+export interface NavEntry {
+  href: string
+  title: string
+  tab: { id: string; title: string; href: string }
+  section: string
+  group?: string
+  method?: HttpMethod
+}
+
+const warned = new Set<string>()
+
+type Pages = ReturnType<typeof markdownPages>
+
+/** A page's sidebar title, or null when there's nothing at that address yet (development only). */
+function titleOf(pages: Pages, href: string, explicit?: string): string | null {
+  const page = pages.get(href)
+  const endpoint = endpoints.find((item) => item.href === href)
+  const event = webhookEvents.find((item) => item.href === href)
+  if (!page && !endpoint && !event) {
+    const file = `content/docs${href.slice("/docs".length) || "/index"}.md`
+    if (process.env.NODE_ENV === "production") throw new Error(`Docs navigation: there's no page at ${href}. Add ${file} or take it out of lib/docs/nav.ts.`)
+    if (!warned.has(href)) {
+      warned.add(href)
+      console.warn(`[docs] ${href} is in the navigation but ${file} doesn't exist yet, so it's hidden.`)
+    }
+    return null
+  }
+  if (explicit) return explicit
+  if (page) return page.sidebarTitle ?? page.title
+  return endpoint ? endpoint.title : event!.name
+}
+
+const link = (href: string, title: string | null, extra: Partial<NavLink> = {}): NavLink[] => (title ? [{ kind: "link", href, title, ...extra }] : [])
+
+function resolveItems(pages: Pages, items: ConfigItem[]): NavLink[] {
+  return items.flatMap((item): NavLink[] => {
+    if (typeof item === "string") return link(item, titleOf(pages, item))
+    if ("endpoints" in item) {
+      return endpoints
+        .filter((endpoint) => endpoint.resource === item.endpoints)
+        .map((endpoint) => ({ kind: "link", href: endpoint.href, title: endpoint.title, method: endpoint.method }))
+    }
+    if ("events" in item) return webhookEvents.map((event) => ({ kind: "link", href: event.href, title: event.name }))
+    if ("group" in item) throw new Error("Docs navigation: groups can't be nested")
+    return link(item.href, titleOf(pages, item.href, item.title), item.icon ? { icon: item.icon } : {})
+  })
+}
+
+function buildNav(pages: Pages): NavTab[] {
+  return CONFIG.map((tab) => ({
+    id: tab.id,
+    title: tab.title,
+    icon: tab.icon,
+    href: tab.href,
+    sections: tab.sections
+      .map((section) => ({
+        title: section.title,
+        icon: section.icon,
+        items: section.items.flatMap((item): (NavLink | NavGroup)[] => {
+          if (typeof item === "object" && "group" in item) {
+            const items = [...(item.href ? link(item.href, titleOf(pages, item.href)) : []), ...resolveItems(pages, item.items)]
+            return items.length ? [{ kind: "group", title: item.group, icon: item.icon, href: items[0]?.href === item.href ? item.href : undefined, items }] : []
+          }
+          return resolveItems(pages, [item])
+        }),
+      }))
+      .filter((section) => section.items.length),
+  }))
+}
+
+function flatten(nav: NavTab[]): NavEntry[] {
+  return nav.flatMap((tab) =>
+    tab.sections.flatMap((section) =>
+      section.items.flatMap((item) => {
+        const base = { tab: { id: tab.id, title: tab.title, href: tab.href }, section: section.title }
+        if (item.kind === "link") return [{ ...base, href: item.href, title: item.title, method: item.method }]
+        return item.items.map((link) => ({ ...base, group: item.title, href: link.href, title: link.title, method: link.method }))
+      })
+    )
+  )
+}
+
+// Rebuilt only when the set of pages changes (markdownPages() returns the same Map until then): one
+// page render asks for the navigation several times.
+let memo: { pages: Pages; nav: NavTab[]; entries: NavEntry[] } | null = null
+
+function state() {
+  const pages = markdownPages()
+  if (memo?.pages !== pages) {
+    const nav = buildNav(pages)
+    memo = { pages, nav, entries: flatten(nav) }
+  }
+  return memo
+}
+
+/** The tabs, sections, groups and pages, as the sidebar shows them. */
+export const docsNav = (): NavTab[] => state().nav
+
+/** Every page, in the order the sidebar lists them. */
+export const docsEntries = (): NavEntry[] => state().entries
+
+export function docsEntry(href: string) {
+  return docsEntries().find((entry) => entry.href === href) ?? null
+}
+
+/** Previous and next pages within the same tab. */
 export function docsNeighbours(href: string) {
-  const index = DOCS_PAGES.findIndex((page) => page.href === href)
-  return { previous: index > 0 ? DOCS_PAGES[index - 1] : null, next: index >= 0 && index < DOCS_PAGES.length - 1 ? DOCS_PAGES[index + 1] : null }
-}
-
-/** Title and description for a page's metadata, from the navigation. */
-export function docsMetadata(href: string): Metadata {
-  const page = docsPage(href)
-  return { title: href === "/docs" ? { absolute: "RelayDesk Docs" } : page.title, description: page.description }
+  const all = docsEntries()
+  const index = all.findIndex((entry) => entry.href === href)
+  if (index < 0) return { previous: null, next: null }
+  const sameTab = (entry: NavEntry | undefined) => (entry && entry.tab.id === all[index].tab.id ? entry : null)
+  return { previous: sameTab(all[index - 1]), next: sameTab(all[index + 1]) }
 }
