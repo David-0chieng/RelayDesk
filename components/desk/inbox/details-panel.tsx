@@ -332,7 +332,7 @@ export function EditContactDialog({ contact, trigger }: { contact: ContactDTO; t
     try {
       await api.patch(`/api/app/contacts/${contact.id}`, { blocked: !contact.blocked })
       setOpen(false)
-      toast(contact.blocked ? "Unblocked" : "Blocked: their new messages won't reach anyone's queue")
+      toast(contact.blocked ? "Unblocked" : "Blocked. Their messages are kept, but won't open a conversation or notify anyone")
     } catch (error) {
       toast(errorMessage(error), { tone: "error" })
     }
