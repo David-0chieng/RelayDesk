@@ -42,6 +42,17 @@ export function formatListTime(iso: string) {
   return date.getFullYear() === now.getFullYear() ? dayMonth.format(date) : dayMonthYear.format(date)
 }
 
+/** Times still to come, like the end of a snooze: "9:00 AM", "tomorrow 9:00 AM", "Mon 9:00 AM", "Nov 28". */
+export function formatUpcoming(iso: string) {
+  const date = new Date(iso)
+  const now = new Date()
+  const days = -daysAgo(date, now)
+  if (days <= 0) return time.format(date)
+  if (days === 1) return `tomorrow ${time.format(date)}`
+  if (days < 7) return `${weekday.format(date)} ${time.format(date)}`
+  return date.getFullYear() === now.getFullYear() ? dayMonth.format(date) : dayMonthYear.format(date)
+}
+
 /** Day separators in a thread: "Today", "Yesterday", "Nov 20, 2026". */
 export function formatDay(iso: string) {
   const date = new Date(iso)

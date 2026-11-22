@@ -33,7 +33,7 @@ import type { ConversationListItemDTO, FolderDTO } from "@/lib/shared/dto"
 import { PRIORITIES, type Priority } from "@/lib/shared/types"
 import { api, errorMessage } from "@/lib/client/api"
 import { keys, useConversationList, useDesk, useStatusCounts, type ListFilters, type ListSort, type StatusFilter } from "@/lib/client/desk-data"
-import { formatListTime, PRIORITY_NAMES } from "@/lib/client/format"
+import { formatListTime, formatUpcoming, PRIORITY_NAMES } from "@/lib/client/format"
 import { useToast } from "@/lib/client/toast"
 import { snoozeOptions, useConversationActions } from "@/components/desk/inbox/actions"
 import { useRunMacro } from "@/components/desk/inbox/macros"
@@ -370,7 +370,7 @@ function ConversationRow({
   const labels = conversation.labelIds.map((id) => desk.labelsById.get(id)).filter((label) => label !== undefined)
   const unread = conversation.unreadCount > 0
   const showSla = conversation.slaDueAt && conversation.status !== "resolved"
-  const snoozedText = conversation.status === "snoozed" ? (conversation.snoozedUntil ? `Until ${formatListTime(conversation.snoozedUntil)}` : "Until they reply") : null
+  const snoozedText = conversation.status === "snoozed" ? (conversation.snoozedUntil ? (now ? `Until ${formatUpcoming(conversation.snoozedUntil)}` : "Snoozed") : "Until they reply") : null
   const hasMeta = conversation.priority !== "none" || showSla || labels.length > 0 || snoozedText
 
   return (
