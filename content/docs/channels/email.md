@@ -55,7 +55,7 @@ Go to **Settings → Inboxes → Add an inbox** and choose **Email**.
 
 ### Choose how mail comes in
 
-**Fetch new mail over IMAP** is on to start with. Fill in its **Server**, **Port** and **Folder** (`INBOX` unless you want another folder). Leave **Username** empty to sign in with the support address, and **Password** empty to use the SMTP password.
+**Fetch new mail over IMAP** is on to start with. Fill in its **Server**, **Port** and **Folder** (`INBOX` unless you want another folder). Leave **Username** empty to sign in with the SMTP username (or the support address, if that's empty too), and **Password** empty to use the SMTP password.
 
 To use a forwarding service instead, turn **Fetch new mail over IMAP** off. You'll get the address to forward to after the next step.
 

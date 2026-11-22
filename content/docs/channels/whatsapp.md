@@ -1,7 +1,7 @@
 ---
 title: WhatsApp
 description: Answer customers on your WhatsApp Business number through Meta's Cloud API. Connect the number, reply freely for 24 hours after each message, and send approved templates after that.
-keywords: whatsapp business, cloud api, meta, templates, 24-hour window, customer service window, phone number id, system user token, webhook, verify token
+keywords: whatsapp business, cloud api, meta, templates, 24-hour window, customer service window, phone number id, system user token, webhook, verify token, usernames, business-scoped user id, bsuid
 ---
 
 Customers message your WhatsApp Business number the way they message anyone, and the chats land in your RelayDesk inbox. RelayDesk connects through Meta's WhatsApp Cloud API, so everyone in the inbox can answer from their own computer.
@@ -131,10 +131,20 @@ With the API, send a `template` to [Start a conversation](/docs/api/conversation
 
 A new customer gets the name from their WhatsApp profile and their number with its country code, like `+254712345678`. If a customer with exactly that phone number already exists, the chat joins their profile.
 
+### Customers with a WhatsApp username {#usernames}
+
+WhatsApp is rolling out usernames, which people can show instead of their phone number. For someone with a username, Meta only shares the number if your business number and theirs have messaged each other in the last 30 days, or they're in your business's contact book. Otherwise each message carries a business-scoped ID instead: a country code and a long number, like `KE.13491208655302741918`, that's the same for that person every time they write to your business.
+
+RelayDesk handles both:
+
+- A customer whose number isn't shared still gets a conversation, named from their WhatsApp profile (or their @username), with no phone number on their profile. Your replies go to their business-scoped ID.
+- When a message carries both the number and the ID, RelayDesk remembers that they belong together. If the same customer later writes with only the ID, the message joins their existing profile and conversation, not a new one.
+- You can't start a conversation with someone you only know by their ID: **New conversation** takes a phone number.
+
 ## What your replies look like {#outgoing}
 
-- **Text** goes as a WhatsApp message of up to 4,096 characters; anything longer is cut off. Links get a preview.
-- **Files** go one per message. JPEG and PNG images go as photos, WebP as a sticker, MP4 and 3GPP as video, audio files as audio, and anything else as a document with its file name. Your text becomes the caption of the first photo, video or document.
+- **Text** goes in WhatsApp messages of up to 4,096 characters; a longer reply is split into several, between paragraphs or words where possible. Links get a preview.
+- **Files** go one per message. JPEG and PNG images go as photos, WebP as a sticker, MP4 and 3GPP as video, audio files as audio, and anything else as a document with its file name. Your text becomes the caption of the first photo, video or document, unless it's longer than WhatsApp's 1,024-character caption limit; then it goes as a message of its own after the files.
 - **Ticks**: your replies show sent, delivered and read as WhatsApp reports them.
 - **Blue ticks for the customer**: when someone on your team opens a conversation with new messages, the customer sees their last message as read.
 

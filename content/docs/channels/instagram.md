@@ -27,7 +27,7 @@ The same page shows the **Instagram app ID** and **Instagram app secret**. Copy 
 
 ### Add your account and generate a token
 
-Under **Generate access tokens**, choose **Add account**, sign in to Instagram and save. Then choose **Generate token** next to the account and copy the token. Turn on **Webhook Subscription** for the account too.
+Under **Generate access tokens**, choose **Add account**, sign in to Instagram and save. Then choose **Generate token** next to the account and copy the token. RelayDesk turns on the account's **Webhook Subscription** when you connect the inbox.
 :::
 
 ## Add the inbox in RelayDesk
@@ -43,12 +43,12 @@ Go to **Settings → Inboxes → Add an inbox** and choose **Instagram**.
 | --- | --- |
 | **Inbox name** | What your team sees, like "Instagram". |
 | **Instagram access token** | The token you generated. |
-| **App secret** | The **Instagram app secret** from **API setup with Instagram login**. The field's hint mentions **App settings → Basic**, but Instagram uses its own secret. |
+| **App secret** | The **Instagram app secret** from **API setup with Instagram login**, not the app secret under **App settings → Basic**. |
 | **Reply for up to 7 days (human agent tag)** | Leave off unless Meta has approved your app for the human agent feature. See [Reply windows](#reply-window). |
 
 ### Check and connect
 
-Choose **Check and connect**. RelayDesk asks Instagram which account the token belongs to, and saves its ID and @username. If Instagram refuses the token, you'll see why after "Instagram didn't accept this token:".
+Choose **Check and connect**. RelayDesk asks Instagram which account the token belongs to, saves its ID and @username, and subscribes the account to your app's webhooks (the same as the **Webhook Subscription** switch in the App Dashboard). If Instagram refuses the token, you'll see why after "Instagram didn't accept this token:".
 :::
 
 ## Point the webhook at RelayDesk {#webhook}
@@ -79,15 +79,15 @@ Send your account a direct message from an Instagram account that has a role on 
 
 ## Keep the token fresh {#token}
 
-A token generated in the App Dashboard lasts 60 days, and RelayDesk doesn't renew it. When it runs out, replies fail with "The access token has expired or was revoked. Reconnect this inbox in Settings → Inboxes."
+A token generated in the App Dashboard lasts 60 days, and RelayDesk renews it for you in the [background](/docs/self-hosting#background-work): first a day after you save it (Meta only renews tokens that are at least a day old), then every week. Each renewal gives the token another 60 days, so it doesn't run out while the inbox is in use.
 
-Before the 60 days are up, generate a new token in **API setup with Instagram login**, paste it into the inbox's **Connection** card, and save. A calendar reminder helps.
+Renewing only works while the token still does. If it was revoked, for example by removing the app in the Instagram account's settings, or a token pasted in was already close to its 60 days, replies fail with "The access token has expired or was revoked. Reconnect this inbox in Settings → Inboxes." Generate a new token in **API setup with Instagram login**, paste it into the inbox's **Connection** card, and save.
 
 ## Reply windows {#reply-window}
 
 Instagram lets an account reply for 24 hours after the customer's last message. When the window closes, the reply box turns off with "It's been more than 24 hours since the customer's last message, so Instagram won't deliver a reply until they write again." You can still add private notes, and the window opens again when the customer writes.
 
-If Meta has approved your app for the **Human Agent** feature, turn on **Reply for up to 7 days (human agent tag)**. Replies sent between 24 hours and 7 days after the customer's last message then go out with Meta's `HUMAN_AGENT` tag. Meta allows the tag only on messages a person writes, but RelayDesk tags every message sent in that period, automatic ones included. See the same note on the [Messenger page](/docs/channels/messenger#reply-window).
+If Meta has approved your app for the **Human Agent** feature, turn on **Reply for up to 7 days (human agent tag)**. Replies a teammate writes between 24 hours and 7 days after the customer's last message then go out with Meta's `HUMAN_AGENT` tag. Meta allows the tag only on messages a person writes, so automatic messages still stop at 24 hours. See the same note on the [Messenger page](/docs/channels/messenger#reply-window).
 
 ## What customers can send {#incoming}
 
@@ -101,11 +101,11 @@ If Meta has approved your app for the **Human Agent** feature, turn on **Reply f
 
 A new customer gets their name, or their @username if Instagram has no name, and their profile photo. Instagram doesn't share email addresses or phone numbers, so each Instagram customer starts with a profile of their own; [merge](/docs/customers) it with an existing one when it's the same person.
 
-Replies someone sends from the Instagram app also appear in the conversation, marked **Sent automatically**, since they weren't written in RelayDesk.
+Replies someone sends from the Instagram app also appear in the conversation, marked **Sent outside RelayDesk**.
 
 ## What your replies look like {#outgoing}
 
-- **Text**: Meta accepts up to 1,000 bytes of text in an Instagram message, so keep replies short. RelayDesk splits a reply only after 1,900 characters, so a long reply can be refused by Meta.
+- **Text**: Meta accepts up to 1,000 bytes of text in an Instagram message: about 1,000 letters of plain English, fewer with emoji or accented letters. RelayDesk sends a longer reply as several messages, split between paragraphs or words where possible.
 - **Files** go one per message, and Meta downloads each one from your RelayDesk, so it must be reachable on the public internet. Instagram accepts images (PNG and JPEG), video, audio and PDF files.
 - **Ticks**: your replies show as read once the customer has seen them. Instagram doesn't report delivery.
 
@@ -128,9 +128,5 @@ The app hasn't been published with Advanced Access to `instagram_business_manage
 :::
 
 :::accordion Replies suddenly fail with a token error
-The 60-day token has run out, or someone revoked it. Generate a new one and save it in the inbox's **Connection** card. See [Keep the token fresh](#token).
-:::
-
-:::accordion A long reply was marked Not delivered
-Instagram limits a message to 1,000 bytes of text. Split the reply into shorter messages, or send a link to a help center article instead.
+The token ran out before RelayDesk could renew it, or someone revoked it. Generate a new one and save it in the inbox's **Connection** card. See [Keep the token fresh](#token).
 :::

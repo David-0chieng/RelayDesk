@@ -78,8 +78,8 @@ Messenger lets a Page reply for 24 hours after the customer's last message. When
 
 If Meta has approved your app for the **Human Agent** feature, turn on **Reply for up to 7 days (human agent tag)** in the inbox's **Connection** card. Replies sent between 24 hours and 7 days after the customer's last message then go out with Meta's `HUMAN_AGENT` tag.
 
-> [!WARNING]
-> Meta allows the human agent tag only on messages a person writes. With the setting on, RelayDesk tags every message sent in that period, including automatic ones like a rule's message, a [satisfaction survey](/docs/insights/satisfaction) or the [auto-resolve](/docs/automation/auto-resolve) message. Keep that in mind when you turn those on.
+> [!NOTE]
+> Meta allows the human agent tag only on messages a person writes, so the 7 days are only for replies a teammate writes, including macros they run. Automatic messages still stop at 24 hours: a rule's **Send a message** is skipped, the [satisfaction survey](/docs/insights/satisfaction) and the [auto-resolve](/docs/automation/auto-resolve) message aren't sent, and the [API](/docs/api/messages/create) refuses a reply unless it's sent as a teammate with `authorId`, saying "It's been more than 24 hours since the customer's last message, and after that Meta only accepts replies written by a person."
 
 ## What customers can send {#incoming}
 
@@ -93,11 +93,11 @@ If Meta has approved your app for the **Human Agent** feature, turn on **Reply f
 
 Deleted messages are ignored. A new customer gets their name and profile photo from Facebook. Messenger doesn't share email addresses or phone numbers, so each Messenger customer starts with a profile of their own; if they've also written by email, [merge](/docs/customers) the two.
 
-Replies someone sends from the Page's own inbox in Meta Business Suite also appear in the conversation, so the history stays complete. They're marked **Sent automatically**, since they weren't written in RelayDesk.
+Replies someone sends from the Page's own inbox in Meta Business Suite also appear in the conversation, so the history stays complete. They're marked **Sent outside RelayDesk**.
 
 ## What your replies look like {#outgoing}
 
-- **Text** goes in messages of up to 1,900 characters; a longer reply is split into several.
+- **Text** goes in messages of up to 1,900 characters; a longer reply is split into several, between paragraphs or words where possible.
 - **Files** go as images, videos, audio or files, one per message. Meta downloads each one from your RelayDesk, so it has to be reachable on the public internet.
 - **Ticks**: your replies show delivered and read as Messenger reports them.
 
