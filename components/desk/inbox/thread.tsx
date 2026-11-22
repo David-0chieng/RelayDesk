@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   IconAlertTriangleFilled,
+  IconBrandInstagram,
+  IconBrandMessenger,
   IconCheck,
   IconChecks,
   IconClock,
@@ -243,6 +245,8 @@ function MessageRow({
 }) {
   const attributes = message.attributes as {
     automated?: boolean
+    /** Sent from the channel's own app, like Meta Business Suite, and copied here. */
+    echo?: boolean
     apiKey?: string
     template?: { name: string }
     csat?: { rating: number | null; comment: string | null }
@@ -263,10 +267,16 @@ function MessageRow({
 
   const outgoing = message.type === "outgoing" || message.type === "note"
   const note = message.type === "note"
-  const automated = attributes.automated || (outgoing && message.senderType === "system")
+  const echo = Boolean(attributes.echo)
+  const automated = !echo && (attributes.automated || (outgoing && message.senderType === "system"))
+  const EchoIcon = channel === "instagram" ? IconBrandInstagram : IconBrandMessenger
   const avatar = outgoing ? (
     message.sender ? (
       <AgentAvatar agent={message.sender} size={36} className="mt-1.5 hidden sm:inline-flex" />
+    ) : echo ? (
+      <span className="mt-1.5 hidden size-9 shrink-0 items-center justify-center rounded-full bg-desk-subtle text-desk-ink-2 sm:inline-flex" title="Sent outside RelayDesk">
+        <EchoIcon className="size-[18px]" />
+      </span>
     ) : (
       <span className="mt-1.5 hidden size-9 shrink-0 items-center justify-center rounded-full bg-desk-subtle text-desk-ink-2 sm:inline-flex" title="Sent automatically">
         <IconRobot className="size-[18px]" />
@@ -280,7 +290,7 @@ function MessageRow({
     <li className={cn("flex items-start gap-[13px]", outgoing && "flex-row-reverse", grouped && "-mt-2")}>
       {grouped ? <span className="hidden w-9 shrink-0 sm:block" /> : avatar}
       <div className={cn("flex max-w-[min(520px,85%)] min-w-0 flex-col gap-1.5", outgoing ? "items-end" : "items-start")}>
-        {note || automated || attributes.template || (attributes.email && !grouped) ? (
+        {note || automated || echo || attributes.template || (attributes.email && !grouped) ? (
           <span className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-desk-ink-3">
             {note ? (
               <>
@@ -289,6 +299,10 @@ function MessageRow({
             ) : attributes.template ? (
               <>
                 <IconTemplate className="size-3" /> Template “{attributes.template.name}”{message.sender ? ` · ${message.sender.name}` : ""}
+              </>
+            ) : echo ? (
+              <>
+                <EchoIcon className="size-3" /> Sent outside RelayDesk
               </>
             ) : automated ? (
               <>
