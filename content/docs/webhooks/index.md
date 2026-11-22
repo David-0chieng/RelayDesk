@@ -99,7 +99,7 @@ If a delivery fails, RelayDesk tries again, waiting longer each time:
 After the eighth failure the delivery is marked failed. You can still send it again by hand with **Resend**. Every attempt is signed afresh, with a new `X-RelayDesk-Timestamp`; the delivery ID stays the same.
 
 > [!NOTE]
-> The first attempt goes out the moment the event happens. Retries are sent by RelayDesk's background job, which runs about once a minute while anyone in your workspace has RelayDesk or a chat window open, and otherwise only when the deployment's scheduled job runs (once a day by default on Vercel). So a retry can arrive later than this table says, never earlier. Self-hosters can make it run every minute; see [Self-hosting](/docs/self-hosting).
+> The first attempt goes out the moment the event happens. Retries are sent by RelayDesk's background job, which runs at most once a minute: while anyone in your workspace has RelayDesk or a chat window open, after your API requests, and when messages arrive from your channels. In a quiet workspace it otherwise waits for the deployment's scheduled job (once a day by default on Vercel). So a retry can arrive later than this table says, never earlier. Self-hosters can make it run every minute; see [Self-hosting](/docs/self-hosting).
 
 ## When an endpoint keeps failing {#failing-endpoints}
 

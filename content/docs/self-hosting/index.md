@@ -52,9 +52,10 @@ The project's `vercel-build` script applies database migrations, then builds. Wh
 
 ## Background work {#background-work}
 
-Some things happen on a timer rather than when someone clicks: snoozed conversations waking up, [SLA](/docs/automation/sla-policies) breach alerts, [auto-resolve](/docs/automation/auto-resolve), fetching email over IMAP, retrying [webhooks](/docs/webhooks#retries), emailing website chat replies a visitor hasn't seen, and clearing out old API logs. RelayDesk does these in a short **tick** for each workspace, which runs:
+Some things happen on a timer rather than when someone clicks: snoozed conversations waking up, [SLA](/docs/automation/sla-policies) breach alerts, [auto-resolve](/docs/automation/auto-resolve), fetching email over IMAP, renewing [Instagram](/docs/channels/instagram#token) access tokens, retrying [webhooks](/docs/webhooks#retries), emailing website chat replies a visitor hasn't seen, and clearing out old API logs. RelayDesk does these in a short **tick** for each workspace, which runs:
 
 - **While anyone is online.** Every open dashboard, and every website chat window with a conversation in it, checks every 20 seconds. A lock in the database makes sure each workspace's tick runs at most about once a minute, on one server.
+- **After activity.** A request to the [API](/docs/api) and a message arriving from WhatsApp, Messenger, Instagram or an email forwarding service each start a tick once the request is answered, if one is due.
 - **From the scheduled job**, `GET /api/cron/tick`, which runs the tick for every workspace that hasn't had one in the last minute, then clears out old records. See [Privacy](/docs/workspace/privacy#retention) for what it removes.
 
 `vercel.json` schedules the job once a day, at 06:00 UTC, because that's what Vercel's Hobby plan allows. On a Pro plan, change it to every minute so background work also happens when nobody has RelayDesk open:

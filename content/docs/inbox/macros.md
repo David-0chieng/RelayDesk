@@ -54,7 +54,7 @@ Add up to 20 actions with **Add an action**, in the order they should run, and r
 | **Move to team** | Gives the conversation a team. |
 | **Add labels** | Adds one or more labels. |
 | **Remove labels** | Removes one or more labels. |
-| **Change status to** | **Open**, **Pending** or **Resolved**. To snooze, use **Snooze for (hours)**; choosing **Snoozed** here does nothing. |
+| **Change status to** | **Open**, **Pending**, **Snoozed** or **Resolved**. **Snoozed** snoozes until the customer replies; for a set time, use **Snooze for (hours)**. |
 | **Set priority to** | **No priority**, **Low**, **Medium**, **High** or **Urgent**. |
 | **Snooze for (hours)** | Snoozes for 1 to 720 hours from when the macro runs. |
 | **Mute the conversation** | New messages from the customer won't reopen it or notify anyone. |

@@ -72,7 +72,7 @@ Add a fallback after a `|` for when a value is empty: `{{contact.first_name | th
 A variable with no value and no fallback stays in the text exactly as you wrote it, like `{{contact.phone}}`, so check the reply before you send it.
 
 > [!NOTE]
-> In the reply box, a customer with no name goes by their email address, their phone number, or "Visitor", in that order, and that's what `{{contact.name}}` and `{{contact.first_name}}` become. So for an anonymous chat visitor, `Hi {{contact.first_name | there}}` gives "Hi Visitor". Macros see the empty name and use the fallback.
+> A customer with no name is listed by their email address, their phone number, or as "Visitor", but variables don't use those as a name. For an anonymous chat visitor, `Hi {{contact.first_name | there}}` gives "Hi there", in the reply box and in macros alike.
 
 ## Write replies that work everywhere
 

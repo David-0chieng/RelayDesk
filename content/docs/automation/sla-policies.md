@@ -91,7 +91,7 @@ Resolved conversations don't show a countdown.
 
 ## When a target is missed {#breaches}
 
-RelayDesk checks for missed targets in the background, about once a minute while anyone has RelayDesk or a chat window open (on a self-hosted install, also when the [scheduled job](/docs/self-hosting#background-work) runs). When it finds one, it notifies the conversation's assignee and every admin: *#42 missed its first response target*, with **next response** or **resolution** in place of **first response** as the case may be.
+RelayDesk checks for missed targets in the background, about once a minute while anyone has RelayDesk or a chat window open, and after API requests and incoming channel messages (on a self-hosted install, also when the [scheduled job](/docs/self-hosting#background-work) runs). When it finds one, it notifies the conversation's assignee and every admin: *#42 missed its first response target*, with **next response** or **resolution** in place of **first response** as the case may be.
 
 - Each conversation is reported once. If it misses its first response target and later its resolution target, only the first is reported, unless a different policy is applied in between.
 - Each person chooses whether they get these in **Settings → Notifications**, with **One of my conversations misses its SLA target**. If they've turned on **Email me too**, they get an email as well. See [Notifications](/docs/inbox/notifications).

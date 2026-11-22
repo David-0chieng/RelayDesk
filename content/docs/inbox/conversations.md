@@ -78,7 +78,7 @@ Each row shows the customer's name, the time of the last message, the subject if
 - the assignee's photo, or the status on the **All** tab;
 - a flag for the priority;
 - the SLA countdown, like **Due in 1d 13h**, turning red when the target is missed;
-- the time a snooze ends, like "Until 9:00 AM", or "Until they reply" (the details panel shows the full date);
+- when a snooze ends, like "Until 9:00 AM" today, "Until tomorrow 9:00 AM", "Until Mon 9:00 AM" or "Until Nov 28", or "Until they reply" (the details panel shows the full date and time);
 - up to two labels, and "+2" for more;
 - a crossed-out bell for a muted conversation.
 
@@ -116,7 +116,7 @@ Snoozing takes a conversation out of the **Open** list until it needs you again.
 
 The times are in your computer's time zone. When the time comes, the conversation is open again with the note "Snooze ended, so this is back in the queue", and if nobody is assigned, auto-assignment picks someone. If the customer writes first, it opens straight away: "Snooze ended early because the customer replied". Snoozed conversations wake up in the background, so allow a minute or so.
 
-Rules and macros can snooze for a number of hours, from 1 to 720. See [Automation rules](/docs/automation/rules).
+Rules and macros can snooze for a number of hours, from 1 to 720, or until the customer replies. See [Automation rules](/docs/automation/rules).
 
 ### Muting {#mute}
 

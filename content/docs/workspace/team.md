@@ -66,7 +66,7 @@ To make one, open **Settings → Teams** and choose **New team**:
 
 A conversation has at most one team. It gets one from its inbox's **Route to team** setting in **Settings → Inboxes**; from a [rule](/docs/automation/rules) or [macro](/docs/inbox/macros) with **Move to team**; through the [API](/docs/api/conversations/update); or from a teammate choosing one in the conversation. Teams also filter the inbox and the [satisfaction report](/docs/insights/satisfaction#report).
 
-When a conversation with a team is auto-assigned and the team's **Assign this team's conversations automatically** is on, auto-assignment only picks people who are in both the team and the inbox. With it off, the team doesn't narrow the choice: anyone in the inbox can be picked.
+When a conversation with a team is auto-assigned, auto-assignment only picks people who are in both the team and the inbox. With the team's **Assign this team's conversations automatically** off, its conversations aren't assigned automatically at all: they wait unassigned in the team's view for one of its members to take them.
 
 Deleting a team takes it off its conversations; their messages and everything else stay.
 

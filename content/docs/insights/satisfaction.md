@@ -23,7 +23,7 @@ A conversation gets a survey once, about 20 seconds after it's resolved. The pau
 - Surveys are on.
 - Your team replied in the conversation at least once, as a teammate or through the API. A conversation resolved without an answer isn't surveyed.
 - The customer isn't [blocked](/docs/customers#block-a-customer).
-- The channel can still take a message. WhatsApp, Messenger and Instagram only accept one within 24 hours of the customer's last message (7 days on Messenger and Instagram with the human agent tag).
+- The channel can still take a message. WhatsApp, Messenger and Instagram only accept an automatic one within 24 hours of the customer's last message, with or without the human agent tag.
 - The conversation is still resolved when the 20 seconds are up.
 
 Conversations closed by [auto-resolve](/docs/automation/auto-resolve) are surveyed the same way, though the survey can take a few minutes to go out. Reopening and resolving a conversation again doesn't send a second survey.

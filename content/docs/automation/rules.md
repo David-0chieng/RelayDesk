@@ -91,13 +91,13 @@ That reads as *(the message mentions wholesale **or** the subject does) **and** 
 | Action | What it does |
 | --- | --- |
 | **Assign to** | Assigns the conversation to a teammate. Skipped if they can't work in the conversation's inbox (admins always can). |
-| **Move to team** | Sets the conversation's team. If nobody is assigned, [auto-assignment](/docs/inbox/assignment) then gets a chance to pick someone from the team. |
+| **Move to team** | Sets the conversation's team. If nobody is assigned and the team has **Assign this team's conversations automatically** on, [auto-assignment](/docs/inbox/assignment) then gets a chance to pick someone from the team. |
 | **Add labels** | Adds one or more labels, keeping the ones already there. |
 | **Remove labels** | Removes one or more labels. |
-| **Change status to** | Sets **Open**, **Pending** or **Resolved**. **Snoozed** is in the list but does nothing here; use **Snooze for (hours)**. |
+| **Change status to** | Sets **Open**, **Pending**, **Snoozed** or **Resolved**. **Snoozed** snoozes until the customer replies; to snooze for a set time, use **Snooze for (hours)**. |
 | **Set priority to** | Sets the priority, or **No priority** to clear it. |
 | **Snooze for (hours)** | Snoozes the conversation for 1 to 720 hours (30 days). A message from the customer wakes it early. |
-| **Send a message** | Replies to the customer on the conversation's channel, up to 5,000 characters. It shows as **Sent automatically** in the conversation. |
+| **Send a message** | Replies to the customer on the conversation's channel, up to 5,000 characters. It shows as **Sent automatically** in the conversation. On WhatsApp, Messenger and Instagram it only goes out within 24 hours of the customer's last message. |
 | **Add a private note** | Adds a note only your team sees, up to 5,000 characters. |
 | **Mute the conversation** | Messages from the customer stop notifying anyone and no longer reopen it. |
 | **Apply SLA policy** | Gives the conversation an [SLA policy](/docs/automation/sla-policies) and works out its deadlines. |

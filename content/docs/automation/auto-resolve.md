@@ -43,15 +43,15 @@ For example, Baraka tells a customer their order has left the roastery and marks
 
 ## What happens when it resolves
 
-1. **The closing message goes out**, if you wrote one and the channel still accepts messages. It's marked **Sent automatically** in the conversation. WhatsApp, Messenger and Instagram only take messages within 24 hours of the customer's last message (7 days on Messenger and Instagram with the human agent tag), so after a longer wait those conversations close quietly.
+1. **The closing message goes out**, if you wrote one and the channel still accepts messages. It's marked **Sent automatically** in the conversation. WhatsApp, Messenger and Instagram only take automatic messages within 24 hours of the customer's last message (the human agent tag is for messages a person writes), so after a longer wait those conversations close quietly.
 2. **The conversation is resolved**, and the activity log says so: *Resolved automatically after 72 hours without a reply*.
 3. **Everything that follows a resolve happens**: it counts as resolved in [reports](/docs/insights/reports), credited to whoever it's assigned to; [rules](/docs/automation/rules) on *A conversation is resolved* run; a [`conversation_resolved`](/docs/webhooks/events/conversation-resolved) webhook is sent; and a [satisfaction survey](/docs/insights/satisfaction) goes out if surveys are on and your team replied at least once. The same channel limit applies to the survey, and after an auto-resolve it can take a few minutes to arrive.
 
 ## When it runs
 
-Auto-resolve is part of RelayDesk's background work, which runs about once a minute while anyone has RelayDesk or a website chat window open, and whenever the scheduled job runs. Each run resolves up to 50 conversations per workspace, so a large backlog clears over a few minutes. A conversation can close a little after its exact time.
+Auto-resolve is part of RelayDesk's background work, which runs about once a minute while anyone has RelayDesk or a website chat window open, after API requests and incoming channel messages, and whenever the scheduled job runs. Each run resolves up to 50 conversations per workspace, so a large backlog clears over a few minutes. A conversation can close a little after its exact time.
 
-On a self-hosted install whose scheduled job runs once a day, a quiet night with nobody online means conversations wait until the next run or until someone opens RelayDesk. See [Background work](/docs/self-hosting#background-work).
+On a self-hosted install whose scheduled job runs once a day, a quiet night with nobody online and nothing coming in means conversations wait until the next run or until someone opens RelayDesk. See [Background work](/docs/self-hosting#background-work).
 
 ## When the customer writes again
 
@@ -65,7 +65,7 @@ A [muted](/docs/automation/rules#actions) email conversation stays resolved when
 ## Troubleshooting
 
 :::accordion A quiet conversation wasn't resolved
-Check that the customer didn't write last: auto-resolve never closes a conversation where the customer is waiting for you. Snoozed conversations are skipped too. If both look right, it may be waiting for the next background run, which needs someone to have RelayDesk or a chat window open, or the scheduled job to run.
+Check that the customer didn't write last: auto-resolve never closes a conversation where the customer is waiting for you. Snoozed conversations are skipped too. If both look right, it may be waiting for the next background run, which needs someone to have RelayDesk or a chat window open, an API request or a new message, or the scheduled job to run.
 :::
 
 :::accordion The closing message wasn't sent on WhatsApp

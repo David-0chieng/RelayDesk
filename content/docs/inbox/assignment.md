@@ -30,7 +30,7 @@ A conversation gets a team in one of these ways:
 - **Team**, in the **⋯** menu or on the details panel's **Conversation** tab, moves one conversation.
 - Rules and macros can **Move to team**.
 
-Each team has its own view in the sidebar. Agents see the teams they belong to there; admins see them all. Moving a conversation that nobody is assigned to into a team lets auto-assignment pick someone from that team.
+Each team has its own view in the sidebar. Agents see the teams they belong to there; admins see them all. Moving a conversation that nobody is assigned to into a team lets auto-assignment pick someone from that team, if the team has **Assign this team's conversations automatically** on.
 
 ## Auto-assignment {#auto-assignment}
 
@@ -59,7 +59,7 @@ Conversations your team starts with **New conversation** are assigned to the per
 A teammate is a candidate when all of these are true:
 
 1. They work in the conversation's inbox.
-2. If the conversation has a team with **Assign this team's conversations automatically** on, they're a member of that team. With that switch off, the team doesn't narrow the choice, and anyone in the inbox can get it.
+2. If the conversation has a team, they're a member of it. A team with **Assign this team's conversations automatically** off gets no automatic assignment at all: its conversations wait unassigned in the team's view until someone takes them.
 3. They're online: their availability is **Online** and they have RelayDesk open. Someone who closes RelayDesk stops counting as online within about 90 seconds.
 4. They're under the **Most open conversations per person** limit, if you set one in **Settings → General → Assignment**. The limit counts every conversation assigned to them that isn't resolved: open, pending and snoozed, in every inbox. Leave it empty for no limit.
 
